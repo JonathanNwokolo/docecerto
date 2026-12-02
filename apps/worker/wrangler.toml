@@ -1,0 +1,12 @@
+name = "doce-certo-worker"
+compatibility_date = "2024-12-05"
+main = "src/index.ts"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "doce-certo-db"
+database_id = "local-doce-certo-db"
+migrations_dir = "../../migrations"
+
+[vars]
+ENVIRONMENT = "development"
