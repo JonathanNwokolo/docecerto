@@ -54,6 +54,18 @@ function isSecureRequest(url: string): boolean {
   return url.startsWith('https://');
 }
 
+function getSessionCookieOptions(url: string, env: Env) {
+  const secure = isSecureRequest(url);
+  const isCrossOrigin = secure && Boolean(env.ALLOWED_ORIGIN);
+  return {
+    httpOnly: true,
+    secure,
+    sameSite: (isCrossOrigin ? 'None' : 'Strict') as 'None' | 'Strict',
+    path: '/',
+    maxAge: 60 * 60 * 24 * 30,
+  };
+}
+
 const auth = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
 auth.get('/status', async (c) => {
@@ -121,13 +133,7 @@ const register = async (c: Context<{ Bindings: Env; Variables: AppVariables }>) 
   }
 
   const token = await signSessionToken({ sub: userId, email }, getAuthSecret(c.env));
-  setCookie(c, SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: isSecureRequest(c.req.url),
-    sameSite: 'Strict',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 30,
-  });
+  setCookie(c, SESSION_COOKIE_NAME, token, getSessionCookieOptions(c.req.url, c.env));
 
   return c.json(
     {
@@ -166,13 +172,7 @@ auth.post('/login', async (c) => {
   }
 
   const token = await signSessionToken({ sub: owner.id, email: owner.email }, getAuthSecret(c.env));
-  setCookie(c, SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: isSecureRequest(c.req.url),
-    sameSite: 'Strict',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 30,
-  });
+  setCookie(c, SESSION_COOKIE_NAME, token, getSessionCookieOptions(c.req.url, c.env));
 
   return c.json({
     data: {
@@ -186,7 +186,12 @@ auth.post('/login', async (c) => {
 });
 
 auth.post('/logout', (c) => {
-  deleteCookie(c, SESSION_COOKIE_NAME, { path: '/' });
+  const opts = getSessionCookieOptions(c.req.url, c.env);
+  deleteCookie(c, SESSION_COOKIE_NAME, {
+    path: '/',
+    secure: opts.secure,
+    sameSite: opts.sameSite,
+  });
   return c.json({ success: true });
 });
 

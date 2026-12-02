@@ -39,9 +39,13 @@ app.use('*', async (c, next) => {
   c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
 });
 
-// CORS middleware (localhost + configurable production origin)
+// CORS middleware (localhost + Vercel production + configurable ALLOWED_ORIGIN)
 app.use('*', async (c, next) => {
-  const allowed = ['http://localhost:5173', 'http://localhost:4173'];
+  const allowed = [
+    'http://localhost:5173',
+    'http://localhost:4173',
+    'https://docecerto-rouge.vercel.app',
+  ];
   if (c.env.ALLOWED_ORIGIN) {
     allowed.push(...c.env.ALLOWED_ORIGIN.split(',').map((o) => o.trim()));
   }

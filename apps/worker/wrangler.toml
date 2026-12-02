@@ -9,4 +9,5 @@ database_id = "local-doce-certo-db"
 migrations_dir = "../../migrations"
 
 [vars]
-ENVIRONMENT = "development"
+ENVIRONMENT = "production"
+ALLOWED_ORIGIN = "https://docecerto-rouge.vercel.app"
