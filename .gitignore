@@ -35,3 +35,5 @@ pnpm-debug.log*
 # Misc
 *.tsbuildinfo
 .cache/
+# Claude Code local settings
+.claude/

@@ -105,8 +105,8 @@ const BERRY = '#D6456B';
 const CHOCO = '#7A4A35';
 
 // Positions keep to the edges so content stays clean and readable.
-const ITEMS: { C: (p: DoodleProps) => React.ReactElement; pos: React.CSSProperties; size: number; color: string; rotate: number; mobile?: boolean }[] = [
-  { C: Cupcake, pos: { top: '9%', left: '3%' }, size: 84, color: BERRY, rotate: -12 },
+const ITEMS: { C: (p: DoodleProps) => React.ReactElement; pos: React.CSSProperties; size: number; color: string; rotate: number; mobile?: boolean; wide?: boolean }[] = [
+  { C: Cupcake, pos: { top: '9%', left: '3%' }, size: 84, color: BERRY, rotate: -12, wide: true },
   { C: Confetti, pos: { top: '4%', left: '22%' }, size: 70, color: COPPER, rotate: 0 },
   { C: Brigadeiro, pos: { top: '38%', left: '6%' }, size: 72, color: CHOCO, rotate: 8, mobile: true },
   { C: Confetti, pos: { top: '62%', left: '2%' }, size: 64, color: BERRY, rotate: 40 },
@@ -122,10 +122,10 @@ const ITEMS: { C: (p: DoodleProps) => React.ReactElement; pos: React.CSSProperti
 export function SweetDoodles() {
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 lg:left-[232px] overflow-hidden z-0">
-      {ITEMS.map(({ C, pos, size, color, rotate, mobile }, i) => (
+      {ITEMS.map(({ C, pos, size, color, rotate, mobile, wide }, i) => (
         <C
           key={i}
-          className={`absolute opacity-[0.24] ${mobile ? '' : 'hidden md:block'}`}
+          className={`absolute opacity-[0.24] ${mobile ? '' : wide ? 'hidden 2xl:block' : 'hidden md:block'}`}
           style={{ ...pos, width: size * 1.15, height: size * 1.15, color, transform: `rotate(${rotate}deg)` }}
         />
       ))}

@@ -27,6 +27,7 @@ const navItems = [
 
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'Início',
+  '/calculo': 'Cálculo rápido',
   '/ingredientes': 'Ingredientes',
   '/receitas': 'Receitas',
   '/produtos': 'Produtos e precificação',

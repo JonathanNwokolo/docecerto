@@ -26,7 +26,12 @@ interface UserRow {
 }
 
 export function getAuthSecret(env: Env): string {
-  return env.AUTH_SECRET || 'doce-certo-local-dev-secret-change-in-prod';
+  if (env.AUTH_SECRET) return env.AUTH_SECRET;
+  // Never sign sessions with a publicly known key in production.
+  if (env.ENVIRONMENT === 'production') {
+    throw new Error('AUTH_SECRET não configurado. Defina com `wrangler secret put AUTH_SECRET`.');
+  }
+  return 'doce-certo-local-dev-only';
 }
 
 const REAL_USER_FILTER = `password_hash LIKE 'pbkdf2$%'`;
