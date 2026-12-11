@@ -66,3 +66,15 @@ export function computeQuick(input: QuickInput) {
     marginPercent: priceCents > 0 ? (profitPerUnitCents / priceCents) * 100 : 0,
   };
 }
+
+/** Unit used to display/compare an ingredient bought in `unit`. */
+export function referenceUnitFor(unit: QuickUnit): QuickUnit {
+  if (unit === 'kg') return 'g';
+  if (unit === 'L') return 'ml';
+  return unit;
+}
+
+/** Items that are complete enough to be saved as ingredients. */
+export function savableItems(items: QuickItem[]): QuickItem[] {
+  return items.filter((it) => it.name.trim() && itemCost(it) > 0);
+}

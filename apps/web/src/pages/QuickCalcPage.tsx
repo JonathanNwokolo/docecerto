@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Check, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import { formatCents, parseReaisInput } from '../utils/format';
 import {
@@ -7,6 +8,8 @@ import {
   computeQuick,
   itemCost,
   priceForUnit,
+  referenceUnitFor,
+  savableItems,
   type QuickItem,
   type QuickUnit,
 } from '../utils/quickCalc';
@@ -117,6 +120,97 @@ export function QuickCalcPage() {
   );
 
   const hasCost = result.unitCostCents > 0;
+
+  const [productName, setProductName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savedName, setSavedName] = useState<string | null>(null);
+
+  async function saveAsProduct() {
+    const name = productName.trim();
+    const toSave = savableItems(items);
+    if (!name) return setSaveError('Dê um nome ao produto.');
+    if (toSave.length === 0) return setSaveError('Preencha nome, preço, embalagem e quantidade de pelo menos um ingrediente.');
+    if (num(form.yieldUnits) <= 0) return setSaveError('Informe quantas unidades a receita rende.');
+
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const existing = await api.listIngredients();
+      const findSame = (n: string, price: number, qty: number, unit: string) =>
+        existing.find(
+          (i) =>
+            i.name.trim().toLowerCase() === n.trim().toLowerCase() &&
+            i.purchase_price_cents === price &&
+            i.purchase_quantity === qty &&
+            i.purchase_unit === unit
+        );
+      const ensureIngredient = async (
+        n: string,
+        type: 'raw_material' | 'packaging',
+        category: string,
+        price: number,
+        qty: number,
+        unit: QuickUnit
+      ) =>
+        findSame(n, price, qty, unit)?.id ??
+        (
+          await api.createIngredient({
+            name: n.trim(),
+            category,
+            type,
+            purchase_price_cents: price,
+            purchase_quantity: qty,
+            purchase_unit: unit,
+            reference_unit: referenceUnitFor(unit),
+            loss_percentage: 0,
+          })
+        ).id;
+
+      const recipeIngredients: { ingredient_id: string; quantity: number; unit: string }[] = [];
+      for (const it of toSave) {
+        const id = await ensureIngredient(it.name, 'raw_material', 'Ingredientes', it.paidCents, it.packageQty, it.packageUnit);
+        recipeIngredients.push({ ingredient_id: id, quantity: it.usedQty, unit: it.usedUnit });
+      }
+      const extraCents = parseReaisInput(form.extra);
+      if (extraCents > 0) {
+        const id = await ensureIngredient(`Gás, luz e tempo · ${name}`, 'raw_material', 'Outros custos', extraCents, 1, 'un');
+        recipeIngredients.push({ ingredient_id: id, quantity: 1, unit: 'un' });
+      }
+
+      const units = Math.floor(num(form.yieldUnits));
+      const recipe = await api.createRecipe({
+        name,
+        category: 'Cálculo rápido',
+        yield_amount: units,
+        yield_unit: 'un',
+        ingredients: recipeIngredients,
+      });
+
+      const components: NonNullable<Parameters<typeof api.createProduct>[0]['components']> = [
+        { component_type: 'recipe', recipe_id: recipe.id, quantity: 1, unit: 'un' },
+      ];
+      const packagingCents = parseReaisInput(form.packaging);
+      if (packagingCents > 0) {
+        const id = await ensureIngredient('Embalagem por unidade', 'packaging', 'Embalagem', packagingCents, 1, 'un');
+        components.push({ component_type: 'packaging', ingredient_id: id, quantity: 1, unit: 'un' });
+      }
+
+      await api.createProduct({
+        name,
+        pricing_method: 'markup',
+        markup_percentage: num(form.percent) / 100,
+        sale_price_cents: result.priceCents,
+        components,
+      });
+      setSavedName(name);
+      setProductName('');
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Não foi possível salvar.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   function updateRow(id: string, patch: Partial<RowState>) {
     setForm((f) => ({
@@ -401,6 +495,44 @@ export function QuickCalcPage() {
                     );
                   })}
                 </div>
+              </div>
+
+              <div className="space-y-2 pt-4 border-t border-linen-border">
+                {savedName ? (
+                  <div className="bg-sage/10 border border-sage/30 rounded-md p-3 text-xs text-cocoa space-y-1">
+                    <p className="flex items-center gap-1.5 font-medium">
+                      <Check size={14} className="text-sage" /> “{savedName}” salvo nos seus produtos.
+                    </p>
+                    <div className="flex gap-3">
+                      <Link to="/produtos" className="text-copper font-medium hover:underline">
+                        Ver produto
+                      </Link>
+                      <button type="button" className="text-cocoa-secondary hover:underline" onClick={() => setSavedName(null)}>
+                        Salvar outro
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <label className="block space-y-1">
+                      <span className="eyebrow">Nome do produto</span>
+                      <input
+                        className="input-editorial"
+                        placeholder="Ex.: Brigadeiro tradicional"
+                        value={productName}
+                        onChange={(e) => setProductName(e.target.value)}
+                      />
+                    </label>
+                    <button type="button" onClick={saveAsProduct} disabled={saving} className="btn-primary w-full h-10">
+                      <Save size={14} />
+                      <span>{saving ? 'Salvando...' : 'Salvar como produto'}</span>
+                    </button>
+                    <p className="text-[11px] text-cocoa-subtle">
+                      Cria os ingredientes, a receita e o produto com este preço.
+                    </p>
+                  </>
+                )}
+                {saveError && <p className="text-xs text-alert">{saveError}</p>}
               </div>
             </>
           )}
