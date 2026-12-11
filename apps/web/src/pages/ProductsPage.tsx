@@ -504,6 +504,33 @@ export function ProductsPage() {
     }
   }, [simCostReais, simMethod, simPercent, simFeePercent, simCustomPriceReais]);
 
+  // Quick comparison table: price and profit for common percentages
+  const priceTable = useMemo(() => {
+    const costCents = parseReaisInput(simCostReais);
+    const feePct = (Number.parseFloat(simFeePercent.replace(',', '.')) || 0) / 100;
+    const options = simMethod === 'margin' ? [20, 30, 40, 50, 60] : [30, 50, 80, 100, 150, 200];
+    return options.flatMap((pct) => {
+      try {
+        const price =
+          simMethod === 'margin'
+            ? calculateMarginPriceWithFee(costCents, pct / 100, feePct)
+            : calculateMarkupPriceWithFee(costCents, pct / 100, feePct);
+        const profit = price - Math.round(price * feePct) - costCents;
+        return [{ pct, price, profit }];
+      } catch {
+        return [];
+      }
+    });
+  }, [simCostReais, simMethod, simFeePercent]);
+
+  // When the user types a price, show which percentage it actually represents
+  const customPricePercent = useMemo(() => {
+    if (!simCustomPriceReais.trim() || simResult.error) return null;
+    const cost = simResult.costCents;
+    if (simMethod === 'margin') return simResult.profitMargin;
+    return cost > 0 ? Number(((simResult.profitCents / cost) * 100).toFixed(1)) : null;
+  }, [simCustomPriceReais, simResult, simMethod]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
@@ -813,6 +840,28 @@ export function ProductsPage() {
             </p>
           </div>
 
+          {selectedProduct && selectedProduct.components.length > 0 && (
+            <details className="rounded-md border border-linen-border bg-white" open>
+              <summary className="px-3 py-2 text-xs font-medium text-cocoa cursor-pointer flex justify-between">
+                <span>O que vai neste produto</span>
+                <span>{formatCents(selectedProduct.cost_summary.total_cost_cents)}</span>
+              </summary>
+              <ul className="px-3 pb-2 space-y-1">
+                {selectedProduct.components.map((comp) => (
+                  <li key={comp.id} className="flex justify-between gap-2 text-[11px] text-cocoa-secondary">
+                    <span className="truncate">
+                      {comp.name}{' '}
+                      <span className="text-cocoa-subtle">
+                        · {String(comp.quantity).replace('.', ',')} {comp.unit}
+                      </span>
+                    </span>
+                    <span className="tabular-nums shrink-0">{formatCents(comp.cost_cents)}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+
           <div className="segmented-track w-full grid grid-cols-2">
             <button
               type="button"
@@ -839,7 +888,11 @@ export function ProductsPage() {
               <span className="text-cocoa-secondary">
                 {simMethod === 'margin' ? 'Margem desejada' : 'Porcentagem de lucro'}
               </span>
-              <strong className="text-copper font-semibold">{simPercent || 0}%</strong>
+              <strong className="text-copper font-semibold">
+                {customPricePercent !== null
+                  ? `${String(customPricePercent).replace('.', ',')}% (preço digitado)`
+                  : `${simPercent || 0}%`}
+              </strong>
             </div>
             <input
               type="range"
@@ -966,8 +1019,45 @@ export function ProductsPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-cocoa-secondary">Margem real</span>
-                  <strong className="text-cocoa font-medium">{simResult.profitMargin}%</strong>
+                  <strong className="text-cocoa font-medium">
+                    {String(simResult.profitMargin).replace('.', ',')}% do preço
+                  </strong>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {priceTable.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-cocoa">
+                {simMethod === 'margin' ? 'Compare margens' : 'Compare porcentagens de lucro'}
+              </p>
+              <div className="rounded-md border border-linen-border overflow-hidden">
+                <div className="grid grid-cols-3 px-3 py-1.5 bg-linen-secondary text-[11px] text-cocoa-subtle">
+                  <span>{simMethod === 'margin' ? 'Margem' : 'Lucro'}</span>
+                  <span className="text-right">Preço</span>
+                  <span className="text-right">Você ganha</span>
+                </div>
+                {priceTable.map((row) => {
+                  const active = !simCustomPriceReais.trim() && Number(simPercent) === row.pct;
+                  return (
+                    <button
+                      key={row.pct}
+                      type="button"
+                      onClick={() => {
+                        setSimPercent(String(row.pct));
+                        setSimCustomPriceReais('');
+                      }}
+                      className={`grid grid-cols-3 w-full px-3 py-1.5 text-xs border-t border-linen-border text-left transition-colors ${
+                        active ? 'bg-copper/10 text-copper font-semibold' : 'bg-white text-cocoa hover:bg-linen'
+                      }`}
+                    >
+                      <span>{row.pct}%</span>
+                      <span className="text-right tabular-nums">{formatCents(row.price)}</span>
+                      <span className="text-right tabular-nums">{formatCents(row.profit)}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
