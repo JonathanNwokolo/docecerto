@@ -7,7 +7,6 @@ import { RecipesPage } from './pages/RecipesPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
-import { SalesPage } from './pages/SalesPage';
 import { LoginPage } from './pages/LoginPage';
 import { api, type AuthStatusDTO } from './services/api';
 
@@ -69,7 +68,6 @@ function App() {
           <Route path="/ingredientes" element={<IngredientsPage />} />
           <Route path="/receitas" element={<RecipesPage />} />
           <Route path="/produtos" element={<ProductsPage />} />
-          <Route path="/vendas" element={<SalesPage />} />
           <Route path="/relatorios" element={<ReportsPage />} />
           <Route path="/custos" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

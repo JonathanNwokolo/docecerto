@@ -19,7 +19,6 @@ const restoreSchema = z.object({
     sales_fees: z.array(z.record(z.unknown())).default([]),
     product_price_history: z.array(z.record(z.unknown())).default([]),
     cost_snapshots: z.array(z.record(z.unknown())).default([]),
-    sales: z.array(z.record(z.unknown())).default([]),
   }),
 });
 
@@ -38,7 +37,6 @@ backup.get('/export', async (c) => {
     salesFees,
     productPriceHistory,
     costSnapshots,
-    salesRows,
   ] = await Promise.all([
     db.prepare(`SELECT * FROM ingredients WHERE user_id = ?`).bind(userId).all(),
     db
@@ -93,7 +91,6 @@ backup.get('/export', async (c) => {
       )
       .bind(userId)
       .all(),
-    db.prepare(`SELECT * FROM sales WHERE user_id = ?`).bind(userId).all(),
   ]);
 
   const exportedAt = new Date().toISOString();
@@ -112,7 +109,6 @@ backup.get('/export', async (c) => {
       sales_fees: salesFees.results ?? [],
       product_price_history: productPriceHistory.results ?? [],
       cost_snapshots: costSnapshots.results ?? [],
-      sales: salesRows.results ?? [],
     },
   };
 
@@ -186,7 +182,6 @@ backup.post('/restore', async (c) => {
     .run();
   await db.prepare(`DELETE FROM ingredients WHERE user_id = ?`).bind(userId).run();
   await db.prepare(`DELETE FROM sales_fees WHERE user_id = ?`).bind(userId).run();
-  await db.prepare(`DELETE FROM sales WHERE user_id = ?`).bind(userId).run();
   await db.prepare(`DELETE FROM pricing_settings WHERE user_id = ?`).bind(userId).run();
 
   // Re-insert in parent -> child order
@@ -406,27 +401,6 @@ backup.post('/restore', async (c) => {
       .run();
   }
 
-  for (const row of d.sales) {
-    await db
-      .prepare(
-        `INSERT INTO sales (id, user_id, product_id, product_name, quantity, unit_price_cents, unit_cost_cents, sold_at, notes, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .bind(
-        row.id ?? crypto.randomUUID(),
-        userId,
-        row.product_id ?? null,
-        row.product_name ?? 'Produto',
-        row.quantity ?? 1,
-        row.unit_price_cents ?? 0,
-        row.unit_cost_cents ?? 0,
-        row.sold_at,
-        row.notes ?? null,
-        row.created_at ?? new Date().toISOString()
-      )
-      .run();
-  }
-
   return c.json({
     data: {
       restored: true,
@@ -435,7 +409,6 @@ backup.post('/restore', async (c) => {
         recipes: d.recipes.length,
         products: d.products.length,
         sales_fees: d.sales_fees.length,
-        sales: d.sales.length,
       },
     },
   });

@@ -22,7 +22,6 @@ export {
   salesFeeSchema,
   createSalesFeeSchema,
   updateSalesFeeSchema,
-  createSaleSchema,
 } from './schemas.js';
 
 export type {
@@ -40,5 +39,4 @@ export type {
   SalesFee,
   CreateSalesFee,
   UpdateSalesFee,
-  CreateSale,
 } from './schemas.js';

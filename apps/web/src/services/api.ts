@@ -256,40 +256,6 @@ export interface AuthStatusDTO {
   } | null;
 }
 
-export interface SaleDTO {
-  id: string;
-  product_id: string | null;
-  product_name: string;
-  quantity: number;
-  unit_price_cents: number;
-  unit_cost_cents: number;
-  sold_at: string;
-  notes: string | null;
-  created_at: string;
-  total_cents: number;
-  total_cost_cents: number;
-  profit_cents: number;
-}
-
-export interface SalesSummaryDTO {
-  month: string;
-  sales_count: number;
-  items_sold: number;
-  revenue_cents: number;
-  cost_cents: number;
-  profit_cents: number;
-  margin_percent: number;
-  top_products: { name: string; quantity: number; revenue_cents: number; profit_cents: number }[];
-}
-
-export interface CreateSalePayload {
-  product_id: string;
-  quantity: number;
-  unit_price_cents?: number;
-  sold_at: string;
-  notes?: string | null;
-}
-
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -467,24 +433,6 @@ export const api = {
   getProductHistory: async (id: string): Promise<ProductHistoryDTO> => {
     const res = await request<{ data: ProductHistoryDTO }>(`/api/products/${id}/history`);
     return res.data;
-  },
-
-  // Sales
-  listSales: async (month: string): Promise<{ sales: SaleDTO[]; summary: SalesSummaryDTO }> => {
-    const res = await request<{ data: { sales: SaleDTO[]; summary: SalesSummaryDTO } }>(
-      `/api/sales?month=${encodeURIComponent(month)}`
-    );
-    return res.data;
-  },
-  createSale: async (data: CreateSalePayload): Promise<SaleDTO> => {
-    const res = await request<{ data: SaleDTO }>('/api/sales', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-    return res.data;
-  },
-  deleteSale: async (id: string): Promise<void> => {
-    await request(`/api/sales/${id}`, { method: 'DELETE' });
   },
 
   // Reports & Backup
