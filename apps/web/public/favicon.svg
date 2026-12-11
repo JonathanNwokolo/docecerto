@@ -1,10 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#c48a3f" />
-  <g fill="none" stroke="#faf7f2" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M128 352h256" />
-    <path d="M148 352V244a24 24 0 0 1 24-24h168a24 24 0 0 1 24 24v108" />
-    <path d="M148 276c18 14 36 14 54 0s36-14 54 0 36 14 54 0 36-14 54 0" />
-    <path d="M256 220v-44" />
-    <path d="M256 146c-14-14-14-30 0-44 14 14 14 30 0 44Z" fill="#faf7f2" />
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4A2C20"/>
+      <stop offset="1" stop-color="#2A1812"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.12" r="0.6">
+      <stop offset="0" stop-color="#D6456B" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#D6456B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="frost" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD3DF"/>
+      <stop offset="1" stop-color="#F49AB2"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E08A45"/>
+      <stop offset="1" stop-color="#B5591F"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow)"/>
+  <!-- wrapper -->
+  <path d="M146 286h220l-26 140a20 20 0 0 1-20 16H192a20 20 0 0 1-20-16z" fill="url(#cup)"/>
+  <g stroke="#9F4C18" stroke-width="10" stroke-linecap="round" opacity="0.55">
+    <path d="M200 300l10 126"/><path d="M256 300v128"/><path d="M312 300l-10 126"/>
   </g>
+  <!-- frosting -->
+  <path d="M132 292c-26 0-30-46 6-54-4-46 50-70 80-42 18-44 92-44 106 6 46-8 72 42 38 64 22 18 6 30-14 30z" fill="url(#frost)"/>
+  <path d="M176 246c26-10 56-6 80 4s54 12 80 2" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" opacity="0.6"/>
+  <!-- sprinkles -->
+  <g stroke-width="12" stroke-linecap="round">
+    <path d="M186 222l14-8" stroke="#FFFFFF"/>
+    <path d="M300 218l12 10" stroke="#3A2219"/>
+    <path d="M236 270l16 -2" stroke="#E08A45"/>
+    <path d="M330 262l10 -10" stroke="#FFFFFF"/>
+    <path d="M168 272l12 6" stroke="#3A2219"/>
+  </g>
+  <!-- cherry -->
+  <circle cx="262" cy="134" r="34" fill="#D6456B"/>
+  <circle cx="250" cy="124" r="10" fill="#FFFFFF" opacity="0.55"/>
+  <path d="M270 102c6-26 24-40 46-44" fill="none" stroke="#7A4A35" stroke-width="10" stroke-linecap="round"/>
 </svg>

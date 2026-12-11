@@ -6,10 +6,10 @@ import {
   BarChart3,
   SlidersHorizontal,
   LogOut,
-  Cake,
   Calculator,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { SweetDoodles } from './SweetDoodles';
 
 interface LayoutProps {
   userName?: string | null;
@@ -46,9 +46,7 @@ export function Layout({ userName, onLogout }: LayoutProps) {
       <aside className="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:w-[232px] bg-choco text-linen z-30" style={{ backgroundImage: "radial-gradient(circle at 0% 0%, rgba(214,69,107,0.18), transparent 45%), linear-gradient(180deg, #3F2519 0%, #2A1812 100%)" }}>
         <div className="h-16 px-5 flex items-center">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-berry to-copper text-white flex items-center justify-center shrink-0 shadow-lift rotate-[-6deg]">
-              <Cake size={17} strokeWidth={2} />
-            </div>
+<img src="/favicon.svg" alt="" className="w-10 h-10 shrink-0 rotate-[-6deg] drop-shadow-lg" />
             <span className="font-display text-xl font-semibold tracking-tight text-white">Doce Certo</span>
           </Link>
         </div>
@@ -119,12 +117,11 @@ export function Layout({ userName, onLogout }: LayoutProps) {
       </aside>
 
       {/* Main Content Shell */}
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-[232px]">
+      <SweetDoodles />
+      <div className="relative z-10 flex-1 flex flex-col min-w-0 lg:pl-[232px]">
         <header className="h-14 border-b border-linen-border/70 bg-linen/80 backdrop-blur-md sticky top-0 z-20 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2 lg:hidden min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-berry to-copper text-white flex items-center justify-center shrink-0 rotate-[-6deg] shadow-soft">
-              <Cake size={15} />
-            </div>
+<img src="/favicon.svg" alt="" className="w-9 h-9 shrink-0 rotate-[-6deg] drop-shadow" />
             <span className="font-display text-lg font-semibold text-cocoa truncate">Doce Certo</span>
           </Link>
 
