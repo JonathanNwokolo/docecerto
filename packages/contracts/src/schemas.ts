@@ -185,6 +185,15 @@ export const createSalesFeeSchema = z.object({
 
 export const updateSalesFeeSchema = createSalesFeeSchema.partial();
 
+// Sales
+export const createSaleSchema = z.object({
+  product_id: z.string().min(1),
+  quantity: z.number().int().min(1).max(100000),
+  unit_price_cents: z.number().int().min(0).optional(),
+  sold_at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida (AAAA-MM-DD)'),
+  notes: z.string().max(500).optional().nullable(),
+});
+
 // Type exports
 export type Ingredient = z.infer<typeof ingredientSchema>;
 export type CreateIngredient = z.infer<typeof createIngredientSchema>;
@@ -200,3 +209,4 @@ export type UpdatePricingSettings = z.infer<typeof updatePricingSettingsSchema>;
 export type SalesFee = z.infer<typeof salesFeeSchema>;
 export type CreateSalesFee = z.infer<typeof createSalesFeeSchema>;
 export type UpdateSalesFee = z.infer<typeof updateSalesFeeSchema>;
+export type CreateSale = z.infer<typeof createSaleSchema>;

@@ -49,3 +49,29 @@ export function formatDateBR(iso: string): string {
     return iso;
   }
 }
+
+/** Local date as YYYY-MM-DD (avoids UTC shift from toISOString). */
+export function todayISODate(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Formats a plain YYYY-MM-DD date as DD/MM without timezone conversion. */
+export function formatDayMonth(isoDate: string): string {
+  const [, m, d] = isoDate.split('-');
+  return m && d ? `${d}/${m}` : isoDate;
+}
+
+/** "2026-12" -> "Dezembro de 2026" */
+export function formatMonthLabel(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  const label = new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** Shifts a YYYY-MM month by delta months. */
+export function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}

@@ -8,8 +8,8 @@ import {
   Circle,
   SlidersHorizontal,
 } from 'lucide-react';
-import { api, type ReportsSummaryDTO } from '../services/api';
-import { formatCents, formatDateBR } from '../utils/format';
+import { api, type ReportsSummaryDTO, type SalesSummaryDTO } from '../services/api';
+import { formatCents, formatDateBR, formatMonthLabel, todayISODate } from '../utils/format';
 
 interface DashboardPageProps {
   userName?: string | null;
@@ -18,9 +18,16 @@ interface DashboardPageProps {
 export function DashboardPage({ userName }: DashboardPageProps) {
   const [summary, setSummary] = useState<ReportsSummaryDTO | null>(null);
   const [loading, setLoading] = useState(true);
+  const [monthSales, setMonthSales] = useState<SalesSummaryDTO | null>(null);
 
   useEffect(() => {
     let active = true;
+    api
+      .listSales(todayISODate().slice(0, 7))
+      .then((data) => {
+        if (active) setMonthSales(data.summary);
+      })
+      .catch(() => {});
     api
       .getReportsSummary()
       .then((data) => {
@@ -102,6 +109,32 @@ export function DashboardPage({ userName }: DashboardPageProps) {
             <ArrowRight size={13} />
           </Link>
         </div>
+      )}
+
+      {/* Real results of the current month, from registered sales */}
+      {!isCatalogEmpty && monthSales && (
+        <section className="editorial-card px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="eyebrow">Vendas · {formatMonthLabel(monthSales.month)}</p>
+            {monthSales.sales_count > 0 ? (
+              <p className="text-sm text-cocoa mt-1">
+                Faturou <strong className="font-semibold">{formatCents(monthSales.revenue_cents)}</strong> e lucrou{' '}
+                <strong className={`font-semibold ${monthSales.profit_cents < 0 ? 'text-alert' : ''}`}>
+                  {formatCents(monthSales.profit_cents)}
+                </strong>{' '}
+                com {monthSales.items_sold} {monthSales.items_sold === 1 ? 'item vendido' : 'itens vendidos'}.
+              </p>
+            ) : (
+              <p className="text-sm text-cocoa-secondary mt-1">
+                Nenhuma venda registrada ainda. Registre para ver seu lucro real.
+              </p>
+            )}
+          </div>
+          <Link to="/vendas" className="btn-primary self-start sm:self-auto">
+            <Plus size={14} />
+            <span>Registrar venda</span>
+          </Link>
+        </section>
       )}
 
       {/* Summary line: only what changes decisions (margin and profit) */}

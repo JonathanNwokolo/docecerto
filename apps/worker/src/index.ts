@@ -15,6 +15,7 @@ import products from './routes/products.js';
 import pricing from './routes/pricing.js';
 import reports from './routes/reports.js';
 import backup from './routes/backup.js';
+import sales from './routes/sales.js';
 
 export interface Env {
   DB: D1Database;
@@ -145,5 +146,6 @@ app.route('/api/products', products);
 app.route('/api/pricing', pricing);
 app.route('/api/reports', reports);
 app.route('/api/backup', backup);
+app.route('/api/sales', sales);
 
 export default app;
