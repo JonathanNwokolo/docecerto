@@ -42,7 +42,7 @@ export function LoginPage({ mode: initialMode, onAuthenticated }: LoginPageProps
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-[#1D140F] text-white flex items-center justify-center p-4 sm:p-8">
+    <div className="relative min-h-[100dvh] w-full overflow-hidden bg-[#1D140F] text-white flex flex-col lg:items-center lg:justify-center lg:p-8">
       {/* Full-bleed atmospheric photography background */}
       <img
         src="/hero-brigadeiros.jpg"
@@ -62,13 +62,28 @@ export function LoginPage({ mode: initialMode, onAuthenticated }: LoginPageProps
       />
 
       {/* Main content container */}
-      <div className="relative z-10 w-full max-w-[1040px] grid grid-cols-1 lg:grid-cols-[1.1fr_420px] gap-10 lg:gap-16 items-center">
+      <div className="relative z-10 w-full flex-1 flex flex-col lg:flex-none lg:max-w-[1040px] lg:grid lg:grid-cols-[1.1fr_420px] lg:gap-16 lg:items-center">
+        {/* Mobile hero: brand over the photo */}
+        <section className="lg:hidden flex flex-col items-center justify-end text-center px-6 pt-14 pb-10 min-h-[38dvh]">
+          <img src="/favicon.svg" alt="" className="w-20 h-20 rotate-[-6deg] drop-shadow-[0_10px_24px_rgba(0,0,0,0.45)]" />
+          <h1 className="font-display mt-4 text-[34px] font-semibold leading-none text-white">Doce Certo</h1>
+          <p className="mt-2 text-sm text-[#F2D8C2]">Precifique com clareza. Venda com lucro.</p>
+          <div className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-md ring-1 ring-white/15 px-3.5 py-1.5 text-xs text-white/90">
+            <span>Brigadeiro: custo R$ 1,20</span>
+            <span className="text-white/40">→</span>
+            <span className="font-semibold text-[#F7B98A]">venda a R$ 3,50</span>
+          </div>
+        </section>
+
         {/* Left: headline + worked example */}
         <section className="hidden lg:flex flex-col gap-8 pr-6">
-          <p className="text-sm font-semibold tracking-wide text-[#E8B884]">Doce Certo</p>
+          <div className="flex items-center gap-3">
+            <img src="/favicon.svg" alt="" className="w-11 h-11 rotate-[-6deg] drop-shadow-lg" />
+            <span className="font-display text-2xl font-semibold text-white">Doce Certo</span>
+          </div>
 
           <div className="space-y-4">
-            <h1 className="text-[42px] font-semibold leading-[1.1] tracking-tight text-[#FAF7F2] max-w-lg">
+            <h1 className="font-display text-[46px] font-semibold leading-[1.05] tracking-tight text-[#FAF7F2] max-w-lg">
               Quanto custa, de verdade, a sua caixa de brigadeiros?
             </h1>
             <p className="text-[15px] text-[#E6DDD4]/85 max-w-md leading-relaxed">
@@ -100,9 +115,10 @@ export function LoginPage({ mode: initialMode, onAuthenticated }: LoginPageProps
         </section>
 
         {/* Right: login card */}
-        <section className="w-full max-w-[420px] mx-auto bg-[#FFFCF8] text-cocoa rounded-xl p-6 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.4)] space-y-6">
+        <section className="relative flex-1 lg:flex-none w-full lg:max-w-[420px] mx-auto bg-[#FFFCF8] text-cocoa rounded-t-[32px] lg:rounded-2xl px-6 pt-8 pb-10 sm:px-8 lg:p-8 shadow-[0_-16px_40px_rgba(0,0,0,0.35)] lg:shadow-[0_20px_50px_rgba(0,0,0,0.4)] space-y-6">
+          <div aria-hidden="true" className="lg:hidden absolute top-3 left-1/2 -translate-x-1/2 w-10 h-1 rounded-full bg-linen-border" />
           <div>
-            <h2 className="text-xl font-semibold text-cocoa leading-tight">
+            <h2 className="font-display text-[26px] font-semibold text-cocoa leading-tight">
               {mode === 'setup' ? 'Criar conta' : 'Entrar'}
             </h2>
             <p className="text-sm text-cocoa-secondary mt-1">
