@@ -46,8 +46,8 @@ O **Doce Certo** faz essa conta por você e mostra o resultado de forma direta.
 ## Funcionalidades
 
 - **Cálculo rápido** — sem cadastro prévio: "paguei R$ 42,00 em 1 kg e usei 60 g". Converte
-  unidades (kg/g, L/ml), soma embalagem e custos extras, divide pelo rendimento e mostra
-  preço, lucro por unidade e lucro da receita inteira. Um toque salva tudo como produto.
+  unidades (kg/g, L/ml), divide pelo rendimento e mostra preço, lucro por unidade e lucro
+  da receita inteira. Um toque salva tudo como produto.
 - **Simulador de preço** — lucro sobre o custo (markup) ou margem na venda, com tabela
   comparativa de porcentagens, taxa de venda e alerta de preço abaixo do ponto de equilíbrio.
 - **Ingredientes, receitas e produtos** — histórico de preços, perda, sub-receitas (com

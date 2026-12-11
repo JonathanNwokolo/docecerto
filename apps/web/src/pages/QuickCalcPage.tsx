@@ -110,13 +110,13 @@ export function QuickCalcPage() {
     () =>
       computeQuick({
         items,
-        extraCents: parseReaisInput(form.extra),
-        packagingPerUnitCents: parseReaisInput(form.packaging),
-        yieldUnits: num(form.yieldUnits),
+        extraCents: 0,
+        packagingPerUnitCents: 0,
+        yieldUnits: num(form.yieldUnits) || 1,
         profitPct: num(form.percent) / 100,
         feePct,
       }),
-    [items, form.extra, form.packaging, form.yieldUnits, form.percent, feePct]
+    [items, form.yieldUnits, form.percent, feePct]
   );
 
   const hasCost = result.unitCostCents > 0;
@@ -131,7 +131,6 @@ export function QuickCalcPage() {
     const toSave = savableItems(items);
     if (!name) return setSaveError('Dê um nome ao produto.');
     if (toSave.length === 0) return setSaveError('Preencha nome, preço, embalagem e quantidade de pelo menos um ingrediente.');
-    if (num(form.yieldUnits) <= 0) return setSaveError('Informe quantas unidades a receita rende.');
 
     setSaving(true);
     setSaveError(null);
@@ -172,13 +171,7 @@ export function QuickCalcPage() {
         const id = await ensureIngredient(it.name, 'raw_material', 'Ingredientes', it.paidCents, it.packageQty, it.packageUnit);
         recipeIngredients.push({ ingredient_id: id, quantity: it.usedQty, unit: it.usedUnit });
       }
-      const extraCents = parseReaisInput(form.extra);
-      if (extraCents > 0) {
-        const id = await ensureIngredient(`Gás, luz e tempo · ${name}`, 'raw_material', 'Outros custos', extraCents, 1, 'un');
-        recipeIngredients.push({ ingredient_id: id, quantity: 1, unit: 'un' });
-      }
-
-      const units = Math.floor(num(form.yieldUnits));
+      const units = Math.max(1, Math.floor(num(form.yieldUnits)));
       const recipe = await api.createRecipe({
         name,
         category: 'Cálculo rápido',
@@ -190,11 +183,6 @@ export function QuickCalcPage() {
       const components: NonNullable<Parameters<typeof api.createProduct>[0]['components']> = [
         { component_type: 'recipe', recipe_id: recipe.id, quantity: 1, unit: 'un' },
       ];
-      const packagingCents = parseReaisInput(form.packaging);
-      if (packagingCents > 0) {
-        const id = await ensureIngredient('Embalagem por unidade', 'packaging', 'Embalagem', packagingCents, 1, 'un');
-        components.push({ component_type: 'packaging', ingredient_id: id, quantity: 1, unit: 'un' });
-      }
 
       await api.createProduct({
         name,
@@ -253,7 +241,7 @@ export function QuickCalcPage() {
             <div>
               <h2 className="text-sm font-semibold text-cocoa">1. O que você usou</h2>
               <p className="text-xs text-cocoa-secondary mt-0.5">
-                Ex.: leite condensado, paguei R$ 7,50 na lata de 395 g e usei 395 g.
+                Ex.: leite condensado, paguei R$ 7,50 na lata de 395 g e usei 395 g. Forminhas e embalagens também entram aqui.
               </p>
             </div>
 
@@ -356,48 +344,22 @@ export function QuickCalcPage() {
               <span>Adicionar ingrediente</span>
             </button>
           </section>
-
-          {/* Step 2: yield and extras */}
-          <section className="editorial-card p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-cocoa">2. Quanto rende e outros custos</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <label className="space-y-1">
-                <span className="eyebrow">Rende quantas unidades?</span>
-                <input
-                  className="input-editorial"
-                  inputMode="numeric"
-                  placeholder="Ex.: 30 brigadeiros"
-                  value={form.yieldUnits}
-                  onChange={(e) => setForm((f) => ({ ...f, yieldUnits: e.target.value }))}
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="eyebrow">Embalagem por unidade (R$)</span>
-                <input
-                  className="input-editorial"
-                  inputMode="decimal"
-                  placeholder="0,15 (forminha)"
-                  value={form.packaging}
-                  onChange={(e) => setForm((f) => ({ ...f, packaging: e.target.value }))}
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="eyebrow">Gás, luz, seu tempo (R$ total)</span>
-                <input
-                  className="input-editorial"
-                  inputMode="decimal"
-                  placeholder="Ex.: 15,00"
-                  value={form.extra}
-                  onChange={(e) => setForm((f) => ({ ...f, extra: e.target.value }))}
-                />
-              </label>
-            </div>
-          </section>
         </div>
 
         {/* Step 3: result */}
         <aside className="editorial-card p-5 space-y-5 lg:sticky lg:top-20">
-          <h2 className="text-sm font-semibold text-cocoa">3. Seu preço</h2>
+          <h2 className="text-sm font-semibold text-cocoa">2. Seu preço</h2>
+
+          <label className="block space-y-1">
+            <span className="eyebrow">Rende quantas unidades?</span>
+            <input
+              className="input-editorial"
+              inputMode="numeric"
+              placeholder="Ex.: 30 (deixe vazio = receita inteira)"
+              value={form.yieldUnits}
+              onChange={(e) => setForm((f) => ({ ...f, yieldUnits: e.target.value }))}
+            />
+          </label>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs">
@@ -445,13 +407,13 @@ export function QuickCalcPage() {
 
           {!hasCost ? (
             <p className="text-sm text-cocoa-secondary bg-linen border border-linen-border rounded-lg p-4">
-              Preencha pelo menos um ingrediente e quanto rende para ver o preço.
+              Preencha pelo menos um ingrediente para ver o preço.
             </p>
           ) : (
             <>
               <div className="price-hero space-y-4">
                 <div className="text-center space-y-1.5">
-                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#F2C8A8]">Venda cada unidade por</p>
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#F2C8A8]">{result.units > 1 ? 'Venda cada unidade por' : 'Venda por'}</p>
                   <p className="price-hero-value">{formatCents(result.priceCents)}</p>
                   <p className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-white/90">
                     lucro de {formatCents(result.profitPerUnitCents)} em cada
@@ -461,11 +423,13 @@ export function QuickCalcPage() {
                   <Line label="Custo por unidade" value={formatCents(result.unitCostCents)} />
                   {result.feeCents > 0 && <Line label="Taxa por unidade" value={formatCents(result.feeCents)} />}
                   <Line label="Você lucra por unidade" value={formatCents(result.profitPerUnitCents)} strong />
-                  <Line
-                    label={`Lucro nas ${result.units} unidades`}
-                    value={formatCents(result.profitBatchCents)}
-                    strong
-                  />
+                  {result.units > 1 && (
+                    <Line
+                      label={`Lucro nas ${result.units} unidades`}
+                      value={formatCents(result.profitBatchCents)}
+                      strong
+                    />
+                  )}
                   <Line label="Custo da receita toda" value={formatCents(result.batchCents)} />
                 </div>
               </div>
