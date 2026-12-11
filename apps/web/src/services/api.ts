@@ -266,7 +266,10 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+// Default: same-origin `/api` (Vercel rewrite in prod, Vite proxy in dev) so the
+// session cookie is first-party and works on Safari/iPhone. Set VITE_API_BASE_URL
+// only to call a cross-origin API directly.
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim().replace(/\/$/, '') ?? '';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {

@@ -55,18 +55,12 @@ Anote a URL publicada (ex.: `https://doce-certo-worker.<seu-subdominio>.workers.
 
 ## 3. Frontend na Vercel
 
-Projeto Vercel com **Root Directory** `apps/web` e:
+Projeto Vercel conectado ao GitHub, **Root Directory** `apps/web`, build `pnpm build`, output `dist`.
 
-- **Build command:** `pnpm build`
-- **Output directory:** `dist`
-- **Variável de ambiente:** `VITE_API_BASE_URL=https://doce-certo-worker.<seu-subdominio>.workers.dev`
-
-Faça um novo deploy após definir a variável (ela é embutida no build).
-
-> **Atenção (iPhone/Safari):** front (`vercel.app`) e API (`workers.dev`) em domínios diferentes usam cookie
-> de terceiros (`SameSite=None`), que o Safari bloqueia. Para funcionar em iPhone, sirva a API no mesmo domínio:
-> use um domínio próprio (ex.: `app.seudominio.com` + `api.seudominio.com`) ou um rewrite `/api/*` na Vercel
-> apontando para o Worker e deixe `VITE_API_BASE_URL` vazio.
+O `apps/web/vercel.json` encaminha `/api/*` para o Worker
+(`https://doce-certo-worker.jonathan-nwokolo.workers.dev`), então o front chama a API no mesmo domínio
+e o cookie de sessão funciona inclusive no Safari/iPhone. **Não defina `VITE_API_BASE_URL`** na Vercel.
+Se a URL do Worker mudar, atualize o `vercel.json`.
 
 ---
 

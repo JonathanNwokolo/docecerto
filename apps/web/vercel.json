@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/api/:path*", "destination": "https://doce-certo-worker.jonathan-nwokolo.workers.dev/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

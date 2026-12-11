@@ -5,7 +5,7 @@ main = "src/index.ts"
 [[d1_databases]]
 binding = "DB"
 database_name = "doce-certo-db"
-database_id = "local-doce-certo-db"
+database_id = "2bcfe266-c01c-4151-a1a5-627c1ecda2aa"
 migrations_dir = "../../migrations"
 
 [vars]
