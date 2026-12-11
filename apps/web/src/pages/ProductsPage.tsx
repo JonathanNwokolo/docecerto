@@ -710,7 +710,7 @@ export function ProductsPage() {
               </p>
               <button type="button" onClick={openCreateModal} className="btn-primary mt-1">
                 <Plus size={14} />
-                <span>Cadastrar e precificar primeiro produto</span>
+                <span>Criar primeiro produto</span>
               </button>
             </div>
           ) : (
