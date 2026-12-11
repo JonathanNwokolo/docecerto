@@ -2,11 +2,11 @@
 
 > "Precifique com clareza. Venda com lucro."
 
-Sistema pessoal de gestão de custos e precificação para confeitaria.
+Sistema de gestão de custos e precificação para confeitaria (multiusuário, dados isolados por conta).
 
 ## Stack
 
-- **Frontend:** React + Vite + TypeScript + Tailwind CSS + PWA
+- **Frontend:** React + Vite + TypeScript + Tailwind CSS + PWA (hospedado na Vercel)
 - **Backend:** Cloudflare Workers + Hono + TypeScript
 - **Banco:** Cloudflare D1 (SQLite)
 - **Monorepo:** pnpm workspaces
@@ -58,8 +58,7 @@ pnpm --filter worker db:migrate:local
 # Deploy do worker
 pnpm --filter worker deploy
 
-# Build e deploy do frontend (Cloudflare Pages)
-pnpm --filter web build
+# Frontend: deploy na Vercel (ver docs/DEPLOY.md)
 ```
 
 ## Documentação

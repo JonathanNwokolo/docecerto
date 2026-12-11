@@ -7,7 +7,7 @@
 - [x] **Etapa 2 — Receitas e Custos** — Receitas compostas com sub-receitas, bloqueio de referência circular, mão de obra, rateio de despesas fixas e taxas de venda.
 - [x] **Etapa 3 — Produtos e Precificação** — Composição de produtos, simulador de markup/margem com taxas, alerta de ponto de equilíbrio e snapshots imutáveis.
 - [x] **Etapa 4 — Dashboard, Relatórios e Backup** — Indicadores reais, ranking de rentabilidade, histórico de variações e exportação/restauração em JSON.
-- [x] **Etapa 5 — Autenticação, PWA e Deploy** — Login single-user com PBKDF2 + cookie `HttpOnly`/`SameSite=Strict`, ícones PWA, SPA `_redirects` e [guia de deploy](DEPLOY.md).
+- [x] **Etapa 5 — Autenticação, PWA e Deploy** — Login multiusuário (dados isolados) com PBKDF2 + cookie `HttpOnly`/`SameSite=Strict`, ícones PWA, SPA `_redirects` e [guia de deploy](DEPLOY.md).
 
 ## Ideias para v2 (Futuro)
 

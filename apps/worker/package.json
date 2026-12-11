@@ -7,6 +7,7 @@
     "dev": "wrangler dev --port 8789",
     "deploy": "wrangler deploy",
     "db:migrate:local": "wrangler d1 execute doce-certo-db --local --file=../../migrations/0001_initial_schema.sql",
+    "db:migrate:remote": "wrangler d1 execute doce-certo-db --remote --file=../../migrations/0001_initial_schema.sql",
     "test": "vitest run",
     "test:watch": "vitest"
   },

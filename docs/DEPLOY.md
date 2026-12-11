@@ -1,59 +1,49 @@
-# Doce Certo — Guia de Deploy (Cloudflare Free Tier)
+# Doce Certo — Guia de Deploy
 
-Este guia coloca o **Doce Certo** no ar usando 100% cotas gratuitas da Cloudflare (**Workers + D1 + Pages**).
+Arquitetura de produção (cotas gratuitas):
+
+- **API:** Cloudflare Workers + D1 (`apps/worker`)
+- **Frontend PWA:** Vercel (`apps/web`) — produção atual: `https://docecerto-rouge.vercel.app`
+
+O app é **multiusuário**: qualquer pessoa pode criar sua conta, e os dados de cada conta ficam isolados.
 
 ## Pré-requisitos
 
-1. Conta gratuita na [Cloudflare](https://dash.cloudflare.com/).
-2. Autenticação local do Wrangler:
-   ```bash
-   npx wrangler login
-   ```
-
----
-
-## 1. Criar e migrar o banco D1
-
 ```bash
-# Criar banco D1 de produção
-npx wrangler d1 create doce-certo-db
-```
-
-Copie o `database_id` retornado e atualize em `apps/worker/wrangler.toml`:
-
-```toml
-[[d1_databases]]
-binding = "DB"
-database_name = "doce-certo-db"
-database_id = "<SEU_DATABASE_ID>"
-migrations_dir = "../../migrations"
-```
-
-Execute a migration inicial no banco remoto:
-
-```bash
-pnpm --filter worker exec wrangler d1 execute doce-certo-db --remote --file=../../migrations/0001_initial_schema.sql
+pnpm install
+pnpm --filter worker exec wrangler login
 ```
 
 ---
 
-## 2. Configurar segredos e subir o Worker (API)
-
-Gere uma chave aleatória forte para assinar as sessões (`AUTH_SECRET`):
+## 1. Criar e migrar o banco D1 (uma vez)
 
 ```bash
+pnpm --filter worker exec wrangler d1 create doce-certo-db
+```
+
+Copie o `database_id` retornado para `apps/worker/wrangler.toml` (substituindo `local-doce-certo-db`).
+
+```bash
+pnpm --filter worker db:migrate:remote
+```
+
+---
+
+## 2. Segredo e deploy da API
+
+```bash
+# Gere uma chave forte (ex.: openssl rand -base64 48) e cole quando pedir
 pnpm --filter worker exec wrangler secret put AUTH_SECRET
 ```
 
-Em `apps/worker/wrangler.toml`, adicione as variáveis de produção (ou configure no painel da Cloudflare):
+Confira em `apps/worker/wrangler.toml`:
 
 ```toml
 [vars]
 ENVIRONMENT = "production"
-ALLOWED_ORIGIN = "https://doce-certo.pages.dev"
+ALLOWED_ORIGIN = "https://docecerto-rouge.vercel.app"   # domínio(s) do front, separados por vírgula
 ```
-
-Faça o deploy do Worker:
 
 ```bash
 pnpm --filter worker deploy
@@ -63,31 +53,31 @@ Anote a URL publicada (ex.: `https://doce-certo-worker.<seu-subdominio>.workers.
 
 ---
 
-## 3. Build e Deploy do Frontend PWA (Cloudflare Pages)
+## 3. Frontend na Vercel
 
-No painel da **Cloudflare Pages** (ou via Wrangler):
-- **Build command:** `pnpm --filter web build`
-- **Build output directory:** `apps/web/dist`
+Projeto Vercel com **Root Directory** `apps/web` e:
+
+- **Build command:** `pnpm build`
+- **Output directory:** `dist`
 - **Variável de ambiente:** `VITE_API_BASE_URL=https://doce-certo-worker.<seu-subdominio>.workers.dev`
 
-Ou via CLI:
+Faça um novo deploy após definir a variável (ela é embutida no build).
 
-```bash
-VITE_API_BASE_URL=https://doce-certo-worker.<seu-subdominio>.workers.dev pnpm --filter web build
-npx wrangler pages deploy apps/web/dist --project-name=doce-certo
-```
-
----
-
-## 4. Primeiro acesso (Configuração da Proprietária)
-
-1. Abra a URL do PWA no celular Android e toque em **"Adicionar à tela inicial"** para instalar o app.
-2. Na primeira abertura em produção, o app exibirá a tela **Criar conta e entrar**.
-3. Cadastre seu nome, e-mail e uma senha forte (mínimo 8 caracteres).
-4. Após esse passo, o cadastro público é **bloqueado automaticamente** e todas as rotas passam a exigir seu login com cookie `HttpOnly` + `Secure` + `SameSite=Strict`.
+> **Atenção (iPhone/Safari):** front (`vercel.app`) e API (`workers.dev`) em domínios diferentes usam cookie
+> de terceiros (`SameSite=None`), que o Safari bloqueia. Para funcionar em iPhone, sirva a API no mesmo domínio:
+> use um domínio próprio (ex.: `app.seudominio.com` + `api.seudominio.com`) ou um rewrite `/api/*` na Vercel
+> apontando para o Worker e deixe `VITE_API_BASE_URL` vazio.
 
 ---
 
-## 5. Backup periódico
+## 4. Primeiro acesso
 
-Acesse a aba **Relatórios → Backup e restauração (JSON)** e toque em **Exportar JSON** regularmente para manter uma cópia local dos seus dados.
+1. Abra a URL do PWA no celular e use **"Adicionar à tela inicial"**.
+2. Toque em **Criar conta**, informe nome, e-mail e senha (mínimo 8 caracteres).
+3. Cada pessoa cria a própria conta; ninguém vê os dados de outra conta.
+
+---
+
+## 5. Backup
+
+**Relatórios → Backup e restauração (JSON) → Exportar JSON** regularmente.
