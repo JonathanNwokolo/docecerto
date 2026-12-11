@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Circle,
   SlidersHorizontal,
+  Calculator,
 } from 'lucide-react';
 import { api, type ReportsSummaryDTO } from '../services/api';
 import { formatCents, formatDateBR } from '../utils/format';
@@ -66,6 +67,10 @@ export function DashboardPage({ userName }: DashboardPageProps) {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <Link to="/calculo" className="btn-secondary">
+            <Calculator size={14} />
+            <span>Cálculo rápido</span>
+          </Link>
           <Link to="/ingredientes?novo=1" className="btn-secondary">
             <Plus size={14} />
             <span>Ingrediente</span>

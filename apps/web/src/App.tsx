@@ -7,6 +7,7 @@ import { RecipesPage } from './pages/RecipesPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { QuickCalcPage } from './pages/QuickCalcPage';
 import { LoginPage } from './pages/LoginPage';
 import { api, type AuthStatusDTO } from './services/api';
 
@@ -65,6 +66,7 @@ function App() {
           }
         >
           <Route index element={<DashboardPage userName={authStatus?.user?.name} />} />
+          <Route path="/calculo" element={<QuickCalcPage />} />
           <Route path="/ingredientes" element={<IngredientsPage />} />
           <Route path="/receitas" element={<RecipesPage />} />
           <Route path="/produtos" element={<ProductsPage />} />

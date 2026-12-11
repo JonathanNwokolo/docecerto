@@ -7,6 +7,7 @@ import {
   SlidersHorizontal,
   LogOut,
   Cake,
+  Calculator,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 
@@ -17,6 +18,7 @@ interface LayoutProps {
 
 const navItems = [
   { to: '/', label: 'Início', mobileLabel: 'Início', icon: LayoutGrid, end: true },
+  { to: '/calculo', label: 'Cálculo rápido', mobileLabel: 'Calcular', icon: Calculator, end: false },
   { to: '/ingredientes', label: 'Ingredientes', mobileLabel: 'Insumos', icon: Wheat, end: false },
   { to: '/receitas', label: 'Receitas', mobileLabel: 'Receitas', icon: BookOpen, end: false },
   { to: '/produtos', label: 'Produtos', mobileLabel: 'Produtos', icon: Tag, end: false },
@@ -161,7 +163,7 @@ export function Layout({ userName, onLogout }: LayoutProps) {
         aria-label="Navegação mobile"
         className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-linen-border pb-safe z-30"
       >
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {navItems.map(({ to, mobileLabel, icon: Icon, end }) => (
             <NavLink
               key={to}
