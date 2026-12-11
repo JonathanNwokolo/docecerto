@@ -963,16 +963,15 @@ export function ProductsPage() {
                 </div>
               )}
 
-              <div className="text-center space-y-0.5">
-                <p className="text-[11px] text-cocoa-subtle">
+              <div className="price-hero text-center space-y-1.5 -mx-1">
+                <p className="text-[11px] uppercase tracking-[0.14em] text-[#F2C8A8]">
                   {simCustomPriceReais.trim() ? 'Preço em teste' : 'Preço sugerido'}
                 </p>
-                <p
-                  className={`text-3xl font-semibold ${
-                    simResult.isBelowBreakEven ? 'text-alert' : 'text-cocoa'
-                  }`}
-                >
+                <p className={`price-hero-value ${simResult.isBelowBreakEven ? '!text-[#FF9DB4]' : ''}`}>
                   {formatCents(simResult.effectivePrice)}
+                </p>
+                <p className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-white/90">
+                  você ganha {formatCents(simResult.profitCents)}
                 </p>
               </div>
 

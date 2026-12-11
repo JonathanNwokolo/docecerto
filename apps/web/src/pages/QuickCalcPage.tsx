@@ -449,12 +449,15 @@ export function QuickCalcPage() {
             </p>
           ) : (
             <>
-              <div className="bg-linen border border-linen-border rounded-lg p-4 space-y-3">
-                <div className="text-center">
-                  <p className="text-[11px] text-cocoa-subtle">Venda cada unidade por</p>
-                  <p className="text-3xl font-semibold text-cocoa">{formatCents(result.priceCents)}</p>
+              <div className="price-hero space-y-4">
+                <div className="text-center space-y-1.5">
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#F2C8A8]">Venda cada unidade por</p>
+                  <p className="price-hero-value">{formatCents(result.priceCents)}</p>
+                  <p className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-white/90">
+                    lucro de {formatCents(result.profitPerUnitCents)} em cada
+                  </p>
                 </div>
-                <div className="space-y-1.5 pt-3 border-t border-linen-border text-xs">
+                <div className="space-y-1.5 pt-3 border-t border-white/15 text-xs">
                   <Line label="Custo por unidade" value={formatCents(result.unitCostCents)} />
                   {result.feeCents > 0 && <Line label="Taxa por unidade" value={formatCents(result.feeCents)} />}
                   <Line label="Você lucra por unidade" value={formatCents(result.profitPerUnitCents)} strong />
@@ -545,8 +548,8 @@ export function QuickCalcPage() {
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex justify-between">
-      <span className="text-cocoa-secondary">{label}</span>
-      <span className={strong ? 'text-sage font-semibold' : 'text-cocoa font-medium'}>{value}</span>
+      <span className="text-white/65">{label}</span>
+      <span className={strong ? 'text-[#9BE0B8] font-semibold' : 'text-white font-medium'}>{value}</span>
     </div>
   );
 }

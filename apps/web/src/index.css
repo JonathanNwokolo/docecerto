@@ -4,8 +4,12 @@
 
 @layer base {
   body {
-    background-color: #FAF9F7;
-    color: #1F1B18;
+    background-color: #FBF5EC;
+    background-image:
+      radial-gradient(circle at 100% 0%, rgba(214, 69, 107, 0.06), transparent 38%),
+      radial-gradient(circle at 0% 100%, rgba(194, 104, 43, 0.07), transparent 40%);
+    background-attachment: fixed;
+    color: #2B1D17;
     font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
@@ -14,6 +18,21 @@
 
   h1, h2, h3 {
     letter-spacing: -0.02em;
+  }
+
+  /* Page titles get the bakery display face */
+  main h1 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-variation-settings: 'SOFT' 100, 'opsz' 72;
+    font-weight: 650;
+    font-size: 1.875rem;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+
+  ::selection {
+    background: #FCE8EE;
+    color: #2B1D17;
   }
 
   .pb-safe {
@@ -27,27 +46,52 @@
   }
 
   .editorial-card {
-    @apply bg-linen-surface border border-linen-border rounded-lg;
+    @apply bg-linen-surface border border-linen-border/80 rounded-2xl shadow-soft;
+  }
+
+  .font-display {
+    font-family: 'Fraunces', Georgia, serif;
+    font-variation-settings: 'SOFT' 100, 'opsz' 72;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-md bg-copper hover:bg-copper-dark text-white text-xs font-medium transition-colors disabled:opacity-50 whitespace-nowrap;
+    @apply inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-full text-white text-xs font-semibold transition-all disabled:opacity-50 whitespace-nowrap shadow-soft active:scale-[0.98];
+    background-image: linear-gradient(135deg, #D27A36 0%, #B5591F 100%);
+  }
+
+  .btn-primary:hover {
+    @apply shadow-lift;
+    background-image: linear-gradient(135deg, #C86E2C 0%, #9F4C18 100%);
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-md bg-white border border-linen-border hover:border-cocoa-subtle text-cocoa text-xs font-medium transition-colors disabled:opacity-50 whitespace-nowrap;
+    @apply inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-full bg-linen-surface border border-linen-border hover:border-copper/50 hover:text-copper-dark text-cocoa text-xs font-medium transition-colors disabled:opacity-50 whitespace-nowrap active:scale-[0.98];
   }
 
   .input-editorial {
-    @apply w-full h-10 bg-white border border-linen-border rounded-md px-3 text-sm text-cocoa placeholder:text-cocoa-subtle focus:outline-none focus:border-copper transition-colors;
+    @apply w-full h-11 bg-white border border-linen-border rounded-xl px-3.5 text-sm text-cocoa placeholder:text-cocoa-subtle/80 focus:outline-none focus:border-copper focus:ring-4 focus:ring-copper/10 transition;
   }
 
   .segmented-track {
-    @apply inline-flex bg-linen-secondary p-0.5 rounded-md gap-0.5 border border-linen-border;
+    @apply inline-flex bg-linen-secondary p-1 rounded-full gap-0.5 border border-linen-border;
   }
 
   .segmented-item {
-    @apply px-3 py-1.5 rounded-[5px] text-xs font-medium text-cocoa-secondary transition-colors whitespace-nowrap;
+    @apply px-3 py-1.5 rounded-full text-xs font-medium text-cocoa-secondary transition-colors whitespace-nowrap;
+  }
+
+  /* Hero block for the main price result */
+  .price-hero {
+    @apply rounded-2xl p-5 text-linen shadow-lift relative overflow-hidden;
+    background-image:
+      radial-gradient(circle at 85% 10%, rgba(214, 69, 107, 0.35), transparent 45%),
+      linear-gradient(160deg, #4A2C20 0%, #2A1812 100%);
+  }
+
+  .price-hero-value {
+    font-family: 'Fraunces', Georgia, serif;
+    font-variation-settings: 'SOFT' 100, 'opsz' 144;
+    @apply text-[2.6rem] leading-none font-semibold tracking-tight text-white;
   }
 
   .segmented-item-active {
@@ -58,8 +102,8 @@
 input[type='range'].copper-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
-  background: #E5E1DA;
+  height: 6px;
+  background: linear-gradient(90deg, #F1C9A5, #EADCC9);
   border-radius: 999px;
   outline: none;
 }
@@ -67,11 +111,11 @@ input[type='range'].copper-slider {
 input[type='range'].copper-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
   border-radius: 999px;
-  background: #B46927;
-  border: 2px solid #FFFFFF;
-  box-shadow: 0 1px 3px rgba(31, 27, 24, 0.25);
+  background: #C2682B;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 2px 6px rgba(58, 34, 25, 0.35);
   cursor: pointer;
 }

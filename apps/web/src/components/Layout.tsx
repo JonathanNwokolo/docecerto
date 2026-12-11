@@ -43,13 +43,13 @@ export function Layout({ userName, onLogout }: LayoutProps) {
   return (
     <div className="min-h-screen bg-linen text-cocoa flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:w-[232px] bg-linen-sidebar border-r border-linen-border z-30">
-        <div className="h-14 px-4 flex items-center border-b border-linen-border">
+      <aside className="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:w-[232px] bg-choco text-linen z-30" style={{ backgroundImage: "radial-gradient(circle at 0% 0%, rgba(214,69,107,0.18), transparent 45%), linear-gradient(180deg, #3F2519 0%, #2A1812 100%)" }}>
+        <div className="h-16 px-5 flex items-center">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-md bg-copper text-white flex items-center justify-center shrink-0">
-              <Cake size={15} strokeWidth={2} />
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-berry to-copper text-white flex items-center justify-center shrink-0 shadow-lift rotate-[-6deg]">
+              <Cake size={17} strokeWidth={2} />
             </div>
-            <span className="text-[15px] font-semibold tracking-tight text-cocoa">Doce Certo</span>
+            <span className="font-display text-xl font-semibold tracking-tight text-white">Doce Certo</span>
           </Link>
         </div>
 
@@ -60,10 +60,10 @@ export function Layout({ userName, onLogout }: LayoutProps) {
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex items-center gap-2.5 h-9 px-2.5 rounded-md text-[13px] transition-colors ${
+                `flex items-center gap-2.5 h-10 px-3 rounded-xl text-[13px] transition-colors ${
                   isActive
-                    ? 'bg-white text-cocoa font-medium shadow-editorial border border-linen-border/80'
-                    : 'text-cocoa-secondary hover:bg-linen-hover/70 hover:text-cocoa'
+                    ? 'bg-white/10 text-white font-medium ring-1 ring-white/10'
+                    : 'text-linen/65 hover:bg-white/5 hover:text-white'
                 }`
               }
             >
@@ -72,7 +72,7 @@ export function Layout({ userName, onLogout }: LayoutProps) {
                   <Icon
                     size={16}
                     strokeWidth={isActive ? 2 : 1.75}
-                    className={isActive ? 'text-copper shrink-0' : 'text-cocoa-subtle shrink-0'}
+                    className={isActive ? 'text-[#F2A66B] shrink-0' : 'text-linen/50 shrink-0'}
                   />
                   <span className="truncate">{label}</span>
                 </>
@@ -81,18 +81,18 @@ export function Layout({ userName, onLogout }: LayoutProps) {
           ))}
         </nav>
 
-        <div className="p-3 border-t border-linen-border space-y-0.5">
+        <div className="p-3 border-t border-white/10 space-y-0.5">
           <NavLink
             to="/custos"
             className={({ isActive }) =>
-              `flex items-center gap-2.5 h-9 px-2.5 rounded-md text-[13px] transition-colors ${
+              `flex items-center gap-2.5 h-10 px-3 rounded-xl text-[13px] transition-colors ${
                 isActive
-                  ? 'bg-white text-cocoa font-medium shadow-editorial border border-linen-border/80'
-                  : 'text-cocoa-secondary hover:bg-linen-hover/70 hover:text-cocoa'
+                  ? 'bg-white/10 text-white font-medium ring-1 ring-white/10'
+                  : 'text-linen/65 hover:bg-white/5 hover:text-white'
               }`
             }
           >
-            <SlidersHorizontal size={15} className="text-cocoa-subtle shrink-0" />
+            <SlidersHorizontal size={15} className="text-linen/50 shrink-0" />
             <span>Custos e taxas</span>
           </NavLink>
 
@@ -100,7 +100,7 @@ export function Layout({ userName, onLogout }: LayoutProps) {
             <button
               type="button"
               onClick={onLogout}
-              className="w-full flex items-center gap-2.5 h-9 px-2.5 rounded-md text-[13px] text-cocoa-secondary hover:bg-alert-soft hover:text-alert transition-colors"
+              className="w-full flex items-center gap-2.5 h-10 px-3 rounded-xl text-[13px] text-linen/65 hover:bg-white/5 hover:text-[#F7A3B8] transition-colors"
             >
               <LogOut size={15} className="shrink-0" />
               <span>Sair</span>
@@ -108,11 +108,11 @@ export function Layout({ userName, onLogout }: LayoutProps) {
           )}
 
           {userName && (
-            <div className="pt-2 mt-2 border-t border-linen-border flex items-center gap-2 px-2">
-              <div className="w-6 h-6 rounded-full bg-copper-soft text-copper font-semibold text-[11px] flex items-center justify-center shrink-0">
+            <div className="pt-3 mt-2 border-t border-white/10 flex items-center gap-2 px-2">
+              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-berry to-copper text-white font-semibold text-[11px] flex items-center justify-center shrink-0">
                 {initial}
               </div>
-              <span className="text-xs text-cocoa-secondary truncate">{displayName}</span>
+              <span className="text-xs text-linen/80 truncate">{displayName}</span>
             </div>
           )}
         </div>
@@ -120,12 +120,12 @@ export function Layout({ userName, onLogout }: LayoutProps) {
 
       {/* Main Content Shell */}
       <div className="flex-1 flex flex-col min-w-0 lg:pl-[232px]">
-        <header className="h-14 border-b border-linen-border bg-white/90 backdrop-blur-sm sticky top-0 z-20 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <header className="h-14 border-b border-linen-border/70 bg-linen/80 backdrop-blur-md sticky top-0 z-20 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2 lg:hidden min-w-0">
-            <div className="w-7 h-7 rounded-md bg-copper text-white flex items-center justify-center shrink-0">
-              <Cake size={14} />
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-berry to-copper text-white flex items-center justify-center shrink-0 rotate-[-6deg] shadow-soft">
+              <Cake size={15} />
             </div>
-            <span className="text-[15px] font-semibold text-cocoa truncate">Doce Certo</span>
+            <span className="font-display text-lg font-semibold text-cocoa truncate">Doce Certo</span>
           </Link>
 
           <div className="hidden lg:flex items-center text-[13px] text-cocoa-secondary font-medium">
@@ -136,7 +136,7 @@ export function Layout({ userName, onLogout }: LayoutProps) {
             <Link
               to="/custos"
               aria-label="Custos e taxas"
-              className="lg:hidden p-2 rounded-md border border-linen-border bg-white text-cocoa-secondary hover:text-cocoa min-h-[36px] min-w-[36px] flex items-center justify-center"
+              className="lg:hidden p-2 rounded-full border border-linen-border bg-linen-surface text-cocoa-secondary hover:text-cocoa min-h-[36px] min-w-[36px] flex items-center justify-center"
             >
               <SlidersHorizontal size={16} />
             </Link>
@@ -145,7 +145,7 @@ export function Layout({ userName, onLogout }: LayoutProps) {
                 type="button"
                 onClick={onLogout}
                 aria-label="Sair"
-                className="lg:hidden p-2 rounded-md border border-linen-border bg-white text-cocoa-secondary hover:text-alert min-h-[36px] min-w-[36px] flex items-center justify-center"
+                className="lg:hidden p-2 rounded-full border border-linen-border bg-linen-surface text-cocoa-secondary hover:text-alert min-h-[36px] min-w-[36px] flex items-center justify-center"
               >
                 <LogOut size={16} />
               </button>
@@ -161,7 +161,7 @@ export function Layout({ userName, onLogout }: LayoutProps) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navegação mobile"
-        className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-linen-border pb-safe z-30"
+        className="lg:hidden fixed bottom-0 left-0 right-0 bg-linen-surface/95 backdrop-blur-md border-t border-linen-border pb-safe z-30 shadow-[0_-8px_24px_-16px_rgba(58,34,25,0.3)]"
       >
         <div className="grid grid-cols-6">
           {navItems.map(({ to, mobileLabel, icon: Icon, end }) => (
