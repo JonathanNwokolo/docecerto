@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Plus, RotateCcw, Save } from 'lucide-react';
+import { useConfirm } from '../components/ConfirmDialog';
+import { Plus, RotateCcw, Save } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { calculateLaborCost } from '@doce-certo/core';
 import {
@@ -10,8 +11,13 @@ import {
   type SalesFeeDTO,
 } from '../services/api';
 import { ChipPicker, MISC_OPTIONS, TIME_OPTIONS } from '../components/ChipPicker';
+import { CollapsibleRow } from '../components/CollapsibleRow';
 import { IngredientRow } from '../components/IngredientRow';
+import { LivePrice } from '../components/LivePrice';
+import { PriceSplitBar } from '../components/PriceSplitBar';
 import { RepriceNotice } from '../components/RepriceNotice';
+import { SavedNotice } from '../components/SavedNotice';
+import { SweetArt } from '../components/SweetArt';
 import { TEMPLATES, findInCatalog, normalizeName } from '../utils/catalog';
 import {
   emptyForm,
@@ -37,6 +43,7 @@ const PERCENT_OPTIONS = [50, 80, 100, 150, 200];
 const FEE_NAME = 'Maquininha/app';
 
 export function QuickCalcPage() {
+  const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
   const [form, setForm] = useState<CalcForm>(loadForm);
   const [saved, setSaved] = useState<IngredientDTO[]>([]);
@@ -52,6 +59,7 @@ export function QuickCalcPage() {
   const [products, setProducts] = useState<ProductDTO[]>([]);
   const handledParams = useRef<string | null>(null);
   const priceRef = useRef<HTMLElement>(null);
+  const [addedRowId, setAddedRowId] = useState<string | null>(null);
   const [priceVisible, setPriceVisible] = useState(false);
 
   useEffect(() => storeForm(form), [form]);
@@ -89,8 +97,30 @@ export function QuickCalcPage() {
   }, [form.started]);
 
   /** Asks before replacing a calculation that was not saved */
-  const canDiscard = () =>
-    !form.dirty || window.confirm('Você tem um cálculo que ainda não salvou. Quer descartar?');
+  const canDiscard = async () =>
+    !form.dirty ||
+    confirm({
+      title: 'Descartar este cálculo?',
+      text: 'Você ainda não salvou o que mudou aqui.',
+      action: 'Descartar',
+      cancel: 'Continuar editando',
+    });
+
+  async function openRequested(id: string | null) {
+    if (!(await canDiscard())) return;
+    setSavedName(null);
+    setSaveError(null);
+    if (!id) return setForm(emptyForm());
+    try {
+      const [allProducts, recipes] = await Promise.all([api.listProducts(), api.listRecipes()]);
+      const product = allProducts.find((p) => p.id === id);
+      const recipe = product && calculatorRecipe(product, allProducts, recipes);
+      if (!product || !recipe) throw new Error('Este doce não pode ser aberto na calculadora.');
+      setForm(formFromProduct(product, recipe, saved));
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Não foi possível abrir o doce.');
+    }
+  }
 
   // Opens a saved sweet (?doce=id) or a clean calculation (?novo=1)
   const doceId = searchParams.get('doce');
@@ -105,18 +135,7 @@ export function QuickCalcPage() {
     handledParams.current = key;
     setSearchParams({}, { replace: true });
     if (doceId && form.productId === doceId && form.dirty) return; // keeps unsaved edits of this sweet
-    if (!canDiscard()) return;
-    setSavedName(null);
-    setSaveError(null);
-    if (!doceId) return setForm(emptyForm());
-    Promise.all([api.listProducts(), api.listRecipes()])
-      .then(([allProducts, recipes]) => {
-        const product = allProducts.find((p) => p.id === doceId);
-        const recipe = product && calculatorRecipe(product, allProducts, recipes);
-        if (!product || !recipe) throw new Error('Este doce não pode ser aberto na calculadora.');
-        setForm(formFromProduct(product, recipe, saved));
-      })
-      .catch((err) => setLoadError(err instanceof Error ? err.message : 'Não foi possível abrir o doce.'));
+    openRequested(doceId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, doceId, wantsNew]);
 
@@ -293,8 +312,8 @@ export function QuickCalcPage() {
     }
   }
 
-  function startOver() {
-    if (!canDiscard()) return;
+  async function startOver() {
+    if (!(await canDiscard())) return;
     setSavedName(null);
     setSaveError(null);
     setForm(emptyForm());
@@ -308,28 +327,28 @@ export function QuickCalcPage() {
 
   if (!form.started) {
     return (
-      <div className="space-y-6 max-w-[680px] mx-auto">
+      <div key="inicio" className="space-y-6 max-w-[760px] mx-auto">
         <header>
-          <h1 className="text-2xl font-semibold text-cocoa">O que você vai precificar?</h1>
+          <h1 className="start-title text-cocoa">O que você vai precificar?</h1>
           <p className="text-sm text-cocoa-secondary mt-1.5">
             Comece por um modelo e ajuste para a sua receita. Você só coloca os preços.
           </p>
         </header>
         {errorBanner}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           {TEMPLATES.map((t) => (
             <button
               key={t.id}
               type="button"
               disabled={!ready && !loadError}
               onClick={() => setForm(formFromTemplate(t, saved))}
-              className="editorial-card p-5 text-left hover:border-copper transition-colors disabled:opacity-60"
+              className={`sweet-card sweet-card-${t.art} group text-left disabled:opacity-60`}
             >
-              <span className="text-3xl block" aria-hidden="true">
-                {t.emoji}
+              <SweetArt name={t.art} className="sweet-card-art" />
+              <span className="font-display mt-3 block text-lg font-semibold leading-tight text-cocoa sm:text-[22px]">
+                {t.name}
               </span>
-              <span className="block mt-2 text-sm font-semibold text-cocoa">{t.name}</span>
-              <span className="block text-xs text-cocoa-secondary mt-0.5">
+              <span className="mt-1 block text-xs text-cocoa-secondary">
                 {t.items.length} itens já listados
               </span>
             </button>
@@ -348,7 +367,7 @@ export function QuickCalcPage() {
   }
 
   return (
-    <div className="space-y-6 pb-16 lg:pb-0">
+    <div key="calculo" className="space-y-6 pb-16 lg:pb-0">
       <header className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-cocoa">Calcular preço</h1>
@@ -397,21 +416,35 @@ export function QuickCalcPage() {
                 Ingredientes, forminhas e caixas. O app guarda os preços para a próxima vez.
               </p>
             </div>
-            <div className="space-y-3">
+            <div>
               {form.rows.map((row) => (
-                <IngredientRow
+                <CollapsibleRow
                   key={row.id}
-                  row={row}
-                  saved={saved}
-                  onChange={(patch) => updateRow(row.id, patch)}
-                  onRemove={() => change({ rows: form.rows.filter((r) => r.id !== row.id) })}
-                />
+                  animateIn={row.id === addedRowId}
+                  onRemove={() => {
+                    setSavedName(null);
+                    setForm((f) => ({ ...f, dirty: true, rows: f.rows.filter((r) => r.id !== row.id) }));
+                  }}
+                >
+                  {(remove) => (
+                    <IngredientRow
+                      row={row}
+                      saved={saved}
+                      onChange={(patch) => updateRow(row.id, patch)}
+                      onRemove={remove}
+                    />
+                  )}
+                </CollapsibleRow>
               ))}
             </div>
             <button
               type="button"
-              onClick={() => change({ rows: [...form.rows, newRow()] })}
-              className="btn-secondary w-full !h-11"
+              onClick={() => {
+                const row = newRow();
+                setAddedRowId(row.id);
+                change({ rows: [...form.rows, row] });
+              }}
+              className="btn-secondary w-full !h-11 !mt-1"
             >
               <Plus size={14} />
               <span>Adicionar ingrediente</span>
@@ -453,7 +486,7 @@ export function QuickCalcPage() {
                           }
                         }}
                       />
-                      <span className="basis-full text-[11px]">
+                      <span className="basis-full text-xs">
                         Você responde uma vez só. O valor vale para todos os doces.
                       </span>
                     </label>
@@ -484,7 +517,7 @@ export function QuickCalcPage() {
             <div className="space-y-2">
               <div>
                 <p className="text-xs font-medium text-cocoa">Gás, luz, plástico e etiqueta</p>
-                <p className="text-[11px] text-cocoa-secondary mt-0.5">
+                <p className="text-xs text-cocoa-secondary mt-0.5">
                   Não precisa anotar tudo: é uma estimativa sobre o custo dos ingredientes.
                 </p>
               </div>
@@ -552,13 +585,20 @@ export function QuickCalcPage() {
                         ? 'Venda cada unidade por'
                         : 'Venda por'}
                   </p>
-                  <p className="price-hero-value">{formatCents(result.priceCents)}</p>
-                  <p className="inline-flex items-center rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-white/90">
+                  <p className="price-hero-value">
+                    <LivePrice cents={result.priceCents} />
+                  </p>
+                  <p className="inline-flex items-center whitespace-pre rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-white/90">
                     {result.profitPerUnitCents >= 0 ? 'lucro de ' : 'prejuízo de '}
-                    {formatCents(Math.abs(result.profitPerUnitCents))}
+                    <LivePrice cents={Math.abs(result.profitPerUnitCents)} />
                     {each ? ' em cada' : ''}
                   </p>
                 </div>
+                <PriceSplitBar
+                  costCents={result.unitCostCents}
+                  feeCents={result.feeCents}
+                  profitCents={result.profitPerUnitCents}
+                />
                 <div className="space-y-1.5 pt-3 border-t border-white/15 text-xs">
                   <Line label="Ingredientes e embalagens" value={formatCents(result.ingredientsCents)} />
                   {result.miscCents > 0 && (
@@ -636,7 +676,7 @@ export function QuickCalcPage() {
                         value={form.fee}
                         onChange={(e) => change({ fee: e.target.value })}
                       />
-                      <span className="block text-[11px] text-cocoa-secondary">
+                      <span className="block text-xs text-cocoa-secondary">
                         Ao salvar, vale para todos os seus doces.
                       </span>
                     </label>
@@ -652,7 +692,7 @@ export function QuickCalcPage() {
                     />
                   </label>
                   <div className="rounded-xl border border-linen-border overflow-hidden">
-                    <div className="grid grid-cols-3 px-3 py-1.5 bg-linen-secondary text-[11px] text-cocoa-secondary">
+                    <div className="grid grid-cols-3 px-3 py-1.5 bg-linen-secondary text-xs text-cocoa-secondary">
                       <span>Lucro</span>
                       <span className="text-right">Preço</span>
                       <span className="text-right">Você ganha</span>
@@ -680,19 +720,7 @@ export function QuickCalcPage() {
 
               <div className="space-y-2" aria-live="polite">
                 {savedName ? (
-                  <div className="bg-sage/10 border border-sage/30 rounded-xl p-3.5 text-xs text-cocoa space-y-2">
-                    <p className="flex items-center gap-1.5 font-medium">
-                      <Check size={14} className="text-sage shrink-0" /> “{savedName}” está em Meus doces.
-                    </p>
-                    <div className="flex gap-4">
-                      <Link to="/produtos" className="text-copper font-medium hover:underline">
-                        Ver meus doces
-                      </Link>
-                      <button type="button" className="text-copper font-medium hover:underline" onClick={startOver}>
-                        Calcular outro
-                      </button>
-                    </div>
-                  </div>
+                  <SavedNotice name={savedName} onStartOver={startOver} />
                 ) : (
                   <button
                     type="button"
@@ -728,7 +756,9 @@ export function QuickCalcPage() {
           <span className="text-white/75">
             {missing.length > 0 ? `Faltam ${missing.length} ${missing.length === 1 ? 'item' : 'itens'}` : each ? 'Preço de cada' : 'Preço'}
           </span>
-          <strong className="text-lg font-semibold">{formatCents(result.priceCents)}</strong>
+          <strong className="text-lg font-semibold">
+            <LivePrice cents={result.priceCents} />
+          </strong>
         </button>
       )}
     </div>

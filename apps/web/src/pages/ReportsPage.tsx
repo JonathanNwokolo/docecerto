@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useConfirm } from '../components/ConfirmDialog';
 import {
   Download,
   Upload,
@@ -6,10 +7,12 @@ import {
   AlertTriangle,
   ShieldCheck,
 } from 'lucide-react';
+import { EmptyState } from '../components/EmptyState';
 import { api, type BackupPayloadDTO, type ReportsSummaryDTO } from '../services/api';
 import { formatCents, formatDateBR } from '../utils/format';
 
 export function ReportsPage() {
+  const confirm = useConfirm();
   const [summary, setSummary] = useState<ReportsSummaryDTO | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -66,10 +69,12 @@ export function ReportsPage() {
     e.target.value = '';
     if (!file) return;
 
-    const confirmed = window.confirm(
-      'Restaurar este backup substituirá os dados atuais. Deseja continuar?'
-    );
-    if (!confirmed) return;
+    const ok = await confirm({
+      title: 'Trocar seus dados pelos desta cópia?',
+      text: 'Tudo o que está no app agora será substituído. Não dá para desfazer.',
+      action: 'Restaurar cópia',
+    });
+    if (!ok) return;
 
     try {
       setRestoring(true);
@@ -116,13 +121,13 @@ export function ReportsPage() {
       </header>
 
       {error && (
-        <div className="bg-alert-soft border border-alert-border text-alert rounded-[5px] p-3.5 text-xs">
+        <div className="bg-alert-soft border border-alert-border text-alert rounded-xl p-3.5 text-xs">
           {error}
         </div>
       )}
 
       {backupNotice && (
-        <div className="bg-sage-soft border border-sage/25 text-sage rounded-[5px] p-3.5 text-xs flex items-center gap-2">
+        <div className="bg-sage-soft border border-sage/25 text-sage rounded-xl p-3.5 text-xs flex items-center gap-2">
           <Check size={15} className="shrink-0" />
           <span>{backupNotice}</span>
         </div>
@@ -139,34 +144,34 @@ export function ReportsPage() {
             <section className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-linen-border border-y border-linen-border py-2">
               <div className="py-4 sm:py-5 sm:pr-6 space-y-2">
                 <p className="text-xs text-cocoa-secondary">Quanto sobra de cada venda, em média</p>
-                <strong className="font-editorial text-[34px] font-normal leading-none text-sage block">
+                <strong className="font-display text-[34px] font-semibold leading-none text-sage block">
                   {summary.pricing_overview.average_margin_percent.toFixed(1).replace('.', ',')}%
                 </strong>
-                <p className="text-[11px] text-cocoa-subtle">
-                  Baseado em {summary.counts.products} produto(s)
+                <p className="text-xs text-cocoa-subtle">
+                  Baseado em {summary.counts.products} {summary.counts.products === 1 ? 'doce' : 'doces'}
                 </p>
               </div>
 
               <div className="py-4 sm:py-5 sm:px-6 space-y-2">
                 <p className="text-xs text-cocoa-secondary">Lucro médio estimado</p>
-                <strong className="font-editorial text-[34px] font-normal leading-none text-sage block">
+                <strong className="font-display text-[34px] font-semibold leading-none text-sage block">
                   {formatCents(summary.pricing_overview.average_profit_cents)}
                 </strong>
-                <p className="text-[11px] text-cocoa-subtle">Por item vendido</p>
+                <p className="text-xs text-cocoa-subtle">Por item vendido</p>
               </div>
 
               <div className="py-4 sm:py-5 sm:pl-6 space-y-2">
                 <p className="text-xs text-cocoa-secondary">Doces dando prejuízo</p>
                 <strong
-                  className={`font-editorial text-[34px] font-normal leading-none block ${
+                  className={`font-display text-[34px] font-semibold leading-none block ${
                     summary.pricing_overview.products_below_break_even > 0
                       ? 'text-alert'
                       : 'text-cocoa'
                   }`}
                 >
-                  {pad2(summary.pricing_overview.products_below_break_even)}
+                  {summary.pricing_overview.products_below_break_even}
                 </strong>
-                <p className="text-[11px] text-cocoa-subtle flex items-center gap-1">
+                <p className="text-xs text-cocoa-subtle flex items-center gap-1">
                   {summary.pricing_overview.products_below_break_even > 0 ? (
                     <>
                       <AlertTriangle size={12} className="text-alert" /> O preço não cobre o
@@ -191,14 +196,12 @@ export function ReportsPage() {
               </div>
 
               {summary.products_ranking.length === 0 ? (
-                <div className="editorial-card p-8 text-center text-xs text-cocoa-secondary">
-                  Salve um doce para ver quanto ele rende.
-                </div>
+                <EmptyState art="bolo" title="Ainda não há doces para comparar" text="Salve um doce para ver quanto ele rende." />
               ) : (
-                <div className="border-t border-linen-border overflow-x-auto">
+                <div className="editorial-card px-5 overflow-x-auto">
                   <table className="w-full text-left border-collapse min-w-[560px]">
                     <thead>
-                      <tr className="border-b border-linen-border text-[10px] font-semibold uppercase tracking-[0.14em] text-cocoa-subtle">
+                      <tr className="border-b border-linen-border text-xs font-semibold text-cocoa-subtle">
                         <th className="py-3 pr-3 font-semibold w-10">#</th>
                         <th className="py-3 px-3 font-semibold">Produto</th>
                         <th className="py-3 px-3 font-semibold text-right">Custo</th>
@@ -212,12 +215,12 @@ export function ReportsPage() {
                         const barPct = Math.max(0, Math.min(100, item.profit_margin_percent));
                         return (
                           <tr key={item.id} className="hover:bg-linen-surface/70 transition-colors">
-                            <td className="py-3.5 pr-3 font-editorial text-sm text-cocoa-subtle">
+                            <td className="py-3.5 pr-3 font-display font-semibold text-sm text-cocoa-subtle">
                               {pad2(idx + 1)}
                             </td>
                             <td className="py-3.5 px-3">
                               <p className="font-medium text-cocoa">{item.name}</p>
-                              <p className="text-[11px] text-cocoa-subtle">
+                              <p className="text-xs text-cocoa-subtle">
                                 {item.category || 'Produto'}
                               </p>
                             </td>
@@ -282,7 +285,7 @@ export function ReportsPage() {
                         <span className="absolute -left-[29px] top-1.5 w-[9px] h-[9px] rounded-full bg-copper" />
                         <div className="flex items-baseline justify-between gap-3">
                           <p className="text-sm font-medium text-cocoa">{entry.ingredient_name}</p>
-                          <span className="text-[11px] text-cocoa-subtle shrink-0">
+                          <span className="text-xs text-cocoa-subtle shrink-0">
                             {formatDateBR(entry.recorded_at)}
                           </span>
                         </div>

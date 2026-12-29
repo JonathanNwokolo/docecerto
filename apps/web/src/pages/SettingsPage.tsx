@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useConfirm } from '../components/ConfirmDialog';
 import { Plus, Trash2, Check } from 'lucide-react';
 import { calculateFixedCostPerHour } from '@doce-certo/core';
 import { api, type SalesFeeDTO } from '../services/api';
 import { centsToInputValue, formatCents, numberToInput, parseDecimalBR, parseReaisInput } from '../utils/format';
 
 export function SettingsPage() {
+  const confirm = useConfirm();
   const [hourlyRateReais, setHourlyRateReais] = useState('0,00');
   const [monthlyFixedReais, setMonthlyFixedReais] = useState('0,00');
   const [productiveHours, setProductiveHours] = useState('160');
@@ -128,7 +130,12 @@ export function SettingsPage() {
   }
 
   async function handleDeleteFee(fee: SalesFeeDTO) {
-    if (!window.confirm(`Remover a taxa "${fee.name}"?`)) return;
+    const ok = await confirm({
+      title: `Remover a taxa ${fee.name}?`,
+      text: 'Ela deixa de entrar no cálculo dos seus preços.',
+      action: 'Remover taxa',
+    });
+    if (!ok) return;
     try {
       await api.deleteSalesFee(fee.id);
       const updated = await api.listSalesFees();
@@ -156,7 +163,7 @@ export function SettingsPage() {
       </header>
 
       {error && (
-        <div className="bg-alert-soft border border-alert-border text-alert rounded-[5px] p-3.5 text-xs">
+        <div className="bg-alert-soft border border-alert-border text-alert rounded-xl p-3.5 text-xs">
           {error}
         </div>
       )}
@@ -175,10 +182,10 @@ export function SettingsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
+              <label htmlFor="settings-valor-da-sua-hora" className="field-label">
                 Valor da sua hora (R$)
               </label>
-              <input
+              <input id="settings-valor-da-sua-hora"
                 type="text"
                 inputMode="decimal"
                 value={hourlyRateReais}
@@ -188,10 +195,10 @@ export function SettingsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
+              <label htmlFor="settings-contas-do-mes-como" className="field-label">
                 Contas do mês, como aluguel e internet (R$)
               </label>
-              <input
+              <input id="settings-contas-do-mes-como"
                 type="text"
                 inputMode="decimal"
                 value={monthlyFixedReais}
@@ -201,10 +208,10 @@ export function SettingsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
+              <label htmlFor="settings-horas-que-voce-trabalha" className="field-label">
                 Horas que você trabalha por mês
               </label>
-              <input
+              <input id="settings-horas-que-voce-trabalha"
                 type="text"
                 inputMode="decimal"
                 value={productiveHours}
@@ -220,10 +227,10 @@ export function SettingsPage() {
             </summary>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 px-4 pb-4">
               <div>
-                <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
+                <label htmlFor="settings-lucro-em-cima-do" className="field-label">
                   Lucro em cima do custo (%)
                 </label>
-                <input
+                <input id="settings-lucro-em-cima-do"
                   type="text"
                   inputMode="decimal"
                   value={defaultMarkup}
@@ -233,10 +240,10 @@ export function SettingsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
+                <label htmlFor="settings-margem-no-preco-de" className="field-label">
                   Margem no preço de venda (%)
                 </label>
-                <input
+                <input id="settings-margem-no-preco-de"
                   type="text"
                   inputMode="decimal"
                   value={defaultMargin}
@@ -248,7 +255,7 @@ export function SettingsPage() {
           </details>
 
           {/* Derived Cost Summary */}
-          <div className="bg-linen-secondary border border-linen-border rounded-[5px] p-5 space-y-2.5 text-xs">
+          <div className="bg-linen-secondary border border-linen-border rounded-xl p-5 space-y-2.5 text-xs">
             <div className="flex justify-between text-cocoa-secondary">
               <span>Contas do mês, por hora</span>
               <strong className="text-cocoa font-medium">
@@ -261,7 +268,7 @@ export function SettingsPage() {
             </div>
             <div className="flex justify-between items-baseline pt-3 border-t border-linen-border">
               <span className="eyebrow text-cocoa">Custo total por hora trabalhada</span>
-              <strong className="font-editorial text-2xl font-normal text-copper">
+              <strong className="font-display text-2xl font-semibold text-copper">
                 {formatCents(derivedCosts.totalPerHour)}
               </strong>
             </div>
@@ -311,6 +318,7 @@ export function SettingsPage() {
                         type="button"
                         role="switch"
                         aria-checked={fee.active}
+                        aria-label={`Usar a taxa ${fee.name}`}
                         onClick={() => handleToggleFee(fee)}
                         className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                           fee.active ? 'bg-sage' : 'bg-linen-border'
@@ -325,7 +333,7 @@ export function SettingsPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteFee(fee)}
-                        className="p-1.5 rounded-[5px] text-cocoa-subtle hover:bg-alert-soft hover:text-alert"
+                        className="p-1.5 rounded-full text-cocoa-subtle hover:bg-alert-soft hover:text-alert"
                         aria-label={`Remover ${fee.name}`}
                       >
                         <Trash2 size={14} />
@@ -341,6 +349,7 @@ export function SettingsPage() {
                 type="text"
                 value={newFeeName}
                 onChange={(e) => setNewFeeName(e.target.value)}
+                aria-label="Nome da nova taxa"
                 placeholder="Nova taxa (ex: Maquininha)"
                 className="input-editorial col-span-7 h-10 text-xs"
               />
@@ -349,6 +358,7 @@ export function SettingsPage() {
                 inputMode="decimal"
                 value={newFeePercent}
                 onChange={(e) => setNewFeePercent(e.target.value)}
+                aria-label="Porcentagem da nova taxa"
                 placeholder="%"
                 className="input-editorial col-span-3 h-10 text-xs"
               />

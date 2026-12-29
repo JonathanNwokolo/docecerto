@@ -4,8 +4,8 @@ import {
   Plus,
   ArrowRight,
   AlertTriangle,
-  Calculator,
 } from 'lucide-react';
+import { EmptyState } from '../components/EmptyState';
 import { api, type ReportsSummaryDTO } from '../services/api';
 import { formatCents, formatDateBR } from '../utils/format';
 
@@ -73,7 +73,7 @@ export function DashboardPage({ userName }: DashboardPageProps) {
 
       {/* Alert Banner when any product is below break-even */}
       {overview.products_below_break_even > 0 && (
-        <div className="bg-alert-soft border border-alert-border rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="bg-alert-soft border border-alert-border rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 text-sm text-cocoa">
             <AlertTriangle size={16} className="text-alert shrink-0" />
             <span>
@@ -111,16 +111,15 @@ export function DashboardPage({ userName }: DashboardPageProps) {
 
       {/* Nothing saved yet: a single way forward */}
       {isCatalogEmpty ? (
-        <section className="editorial-card p-8 text-center space-y-3">
-          <Calculator size={28} className="mx-auto text-copper" strokeWidth={1.6} />
-          <h2 className="text-base font-semibold text-cocoa">Você ainda não salvou nenhum doce</h2>
-          <p className="text-sm text-cocoa-secondary max-w-sm mx-auto">
-            Calcule o primeiro preço. Ingredientes e receita são guardados junto.
-          </p>
+        <EmptyState
+          art="bolo"
+          title="Você ainda não salvou nenhum doce"
+          text="Calcule o primeiro preço. Ingredientes e receita são guardados junto."
+        >
           <Link to="/" className="btn-primary">
             Calcular meu primeiro preço
           </Link>
-        </section>
+        </EmptyState>
       ) : (
         /* Working 2-column view when products exist */
         <section className="grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-6 items-start">
@@ -138,7 +137,7 @@ export function DashboardPage({ userName }: DashboardPageProps) {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-linen-border text-[11px] font-medium text-cocoa-subtle bg-linen/60">
+                  <tr className="border-b border-linen-border text-xs font-medium text-cocoa-subtle bg-linen/60">
                     <th className="py-2.5 px-5 font-medium">Doce</th>
                     <th className="py-2.5 px-3 font-medium text-right">Venda</th>
                     <th className="py-2.5 px-3 font-medium text-right">Lucro</th>
@@ -169,7 +168,7 @@ export function DashboardPage({ userName }: DashboardPageProps) {
                           <div className="flex items-center justify-end gap-2">
                             <div className="hidden sm:block w-14 h-1.5 rounded-full bg-linen-secondary overflow-hidden">
                               <div
-                                className={`h-full rounded-full ${
+                                className={`grow-bar h-full rounded-full ${
                                   item.is_below_break_even ? 'bg-alert' : 'bg-sage'
                                 }`}
                                 style={{ width: `${barPct}%` }}

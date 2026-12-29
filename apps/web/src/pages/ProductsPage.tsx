@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useConfirm } from '../components/ConfirmDialog';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Plus,
@@ -9,7 +10,6 @@ import {
   X,
   AlertTriangle,
   Check,
-  Tag,
 } from 'lucide-react';
 import {
   areUnitsCompatible,
@@ -30,6 +30,9 @@ import {
   type RecipeDTO,
   type SalesFeeDTO,
 } from '../services/api';
+import { Drawer } from '../components/Drawer';
+import { EmptyState } from '../components/EmptyState';
+import { LivePrice } from '../components/LivePrice';
 import { RepriceNotice } from '../components/RepriceNotice';
 import { calculatorRecipe } from '../utils/doces';
 import {
@@ -101,6 +104,7 @@ const INITIAL_QUICK_ING: QuickIngredientState = {
 };
 
 export function ProductsPage() {
+  const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const [products, setProducts] = useState<ProductDTO[]>([]);
@@ -614,7 +618,12 @@ export function ProductsPage() {
   }
 
   async function handleDelete(product: ProductDTO) {
-    if (!window.confirm(`Deseja excluir o doce "${product.name}"?`)) return;
+    const ok = await confirm({
+      title: `Excluir ${product.name}?`,
+      text: 'O preço calculado sai da sua lista. Não dá para desfazer.',
+      action: 'Excluir doce',
+    });
+    if (!ok) return;
     try {
       await api.deleteProduct(product.id);
       await loadAll(false);
@@ -682,7 +691,7 @@ export function ProductsPage() {
       </header>
 
       {error && (
-        <div className="bg-alert-soft border border-alert-border text-alert rounded-md p-3.5 text-xs">
+        <div className="bg-alert-soft border border-alert-border text-alert rounded-xl p-3.5 text-xs">
           {error}
         </div>
       )}
@@ -717,20 +726,19 @@ export function ProductsPage() {
               Carregando seus doces...
             </div>
           ) : filtered.length === 0 ? (
-            <div className="editorial-card py-12 px-6 text-center space-y-3">
-              <Tag size={26} className="mx-auto text-copper/80" strokeWidth={1.6} />
-              <h3 className="text-base font-semibold text-cocoa">{products.length === 0 ? 'Nenhum doce salvo ainda' : 'Nenhum doce com esse nome'}</h3>
-              {products.length === 0 && (
-                <>
-                  <p className="text-xs text-cocoa-secondary max-w-sm mx-auto">
-                    Calcule um preço e toque em salvar. O doce aparece aqui.
-                  </p>
-                  <Link to="/" className="btn-primary mt-1">
-                    Calcular meu primeiro doce
-                  </Link>
-                </>
-              )}
-            </div>
+            products.length === 0 ? (
+              <EmptyState
+                art="brigadeiro"
+                title="Nenhum doce salvo ainda"
+                text="Calcule um preço e toque em salvar. O doce aparece aqui."
+              >
+                <Link to="/" className="btn-primary">
+                  Calcular meu primeiro doce
+                </Link>
+              </EmptyState>
+            ) : (
+              <EmptyState art="brigadeiro" title="Nenhum doce com esse nome" text="Tente buscar de outro jeito." />
+            )
           ) : (
             <div className="space-y-3">
               {filtered.map((product) => {
@@ -742,7 +750,7 @@ export function ProductsPage() {
                   <article
                     key={product.id}
                     onClick={() => syncSimulatorWithProduct(product)}
-                    className={`cursor-pointer rounded-lg p-5 border transition-all space-y-4 ${
+                    className={`cursor-pointer rounded-xl p-5 border transition-all space-y-4 ${
                       isSelected
                         ? 'bg-white border-copper shadow-editorial'
                         : 'bg-white border-linen-border hover:border-cocoa-subtle/60'
@@ -753,18 +761,18 @@ export function ProductsPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-base font-semibold text-cocoa">{product.name}</h3>
                           {product.category && (
-                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-linen-secondary text-cocoa-secondary">
+                            <span className="text-xs px-2 py-0.5 rounded-full bg-linen-secondary text-cocoa-secondary">
                               {product.category}
                             </span>
                           )}
                         </div>
                         <div className="mt-1.5">
                           {p.is_below_break_even ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-alert-soft text-alert border border-alert-border">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-alert-soft text-alert border border-alert-border">
                               <AlertTriangle size={11} /> Dá prejuízo
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-sage-soft text-sage">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-sage-soft text-sage">
                               <Check size={11} /> Dá lucro
                             </span>
                           )}
@@ -779,7 +787,7 @@ export function ProductsPage() {
                           type="button"
                           onClick={() => openHistory(product)}
                           title="Histórico de preços"
-                          className="p-2 rounded-md text-cocoa-secondary hover:bg-linen-secondary hover:text-cocoa"
+                          className="p-2 rounded-full text-cocoa-secondary hover:bg-linen-secondary hover:text-cocoa"
                         >
                           <History size={14} />
                         </button>
@@ -787,7 +795,7 @@ export function ProductsPage() {
                           type="button"
                           onClick={() => openEditModal(product)}
                           title="Editar doce"
-                          className="p-2 rounded-md text-cocoa-secondary hover:bg-copper-soft hover:text-copper"
+                          className="p-2 rounded-full text-cocoa-secondary hover:bg-copper-soft hover:text-copper"
                         >
                           <Pencil size={14} />
                         </button>
@@ -795,7 +803,7 @@ export function ProductsPage() {
                           type="button"
                           onClick={() => handleDelete(product)}
                           title="Excluir doce"
-                          className="p-2 rounded-md text-cocoa-secondary hover:bg-alert-soft hover:text-alert"
+                          className="p-2 rounded-full text-cocoa-secondary hover:bg-alert-soft hover:text-alert"
                         >
                           <Trash2 size={14} />
                         </button>
@@ -804,19 +812,19 @@ export function ProductsPage() {
 
                     <div className="grid grid-cols-3 gap-3 pt-3 border-t border-linen-border">
                       <div>
-                        <p className="text-[11px] text-cocoa-subtle">Custo</p>
+                        <p className="text-xs text-cocoa-subtle">Custo</p>
                         <p className="text-sm font-medium text-cocoa mt-0.5">
                           {formatCents(product.cost_summary.total_cost_cents)}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[11px] text-cocoa-subtle">Você vende por</p>
+                        <p className="text-xs text-cocoa-subtle">Você vende por</p>
                         <p className="text-sm font-semibold text-copper mt-0.5">
                           {formatCents(p.effective_sale_price_cents)}
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="text-[11px] text-cocoa-subtle">Você ganha</p>
+                        <p className="text-xs text-cocoa-subtle">Você ganha</p>
                         <p
                           className={`text-sm font-semibold mt-0.5 ${
                             p.is_below_break_even ? 'text-alert' : 'text-sage'
@@ -830,13 +838,13 @@ export function ProductsPage() {
                     <div className="flex items-center gap-3">
                       <div className="flex-1 h-1.5 rounded-full bg-linen-secondary overflow-hidden">
                         <div
-                          className={`h-full rounded-full ${
+                          className={`grow-bar h-full rounded-full ${
                             p.is_below_break_even ? 'bg-alert' : 'bg-sage'
                           }`}
                           style={{ width: `${barPct}%` }}
                         />
                       </div>
-                      <span className="text-[11px] text-cocoa-secondary w-20 text-right">
+                      <span className="text-xs text-cocoa-secondary w-20 text-right">
                         sobra {p.profit_margin_percent.toFixed(1).replace('.', ',')}%
                       </span>
                     </div>
@@ -859,14 +867,14 @@ export function ProductsPage() {
           </div>
 
           {selectedProduct && selectedProduct.components.length > 0 && (
-            <details className="rounded-md border border-linen-border bg-white" open>
+            <details className="rounded-xl border border-linen-border bg-white" open>
               <summary className="px-3 py-2 text-xs font-medium text-cocoa cursor-pointer flex justify-between">
                 <span>O que vai neste doce</span>
                 <span>{formatCents(selectedProduct.cost_summary.total_cost_cents)}</span>
               </summary>
               <ul className="px-3 pb-2 space-y-1">
                 {selectedProduct.components.map((comp) => (
-                  <li key={comp.id} className="flex justify-between gap-2 text-[11px] text-cocoa-secondary">
+                  <li key={comp.id} className="flex justify-between gap-2 text-xs text-cocoa-secondary">
                     <span className="truncate">
                       {comp.name}{' '}
                       <span className="text-cocoa-subtle">
@@ -932,10 +940,10 @@ export function ProductsPage() {
           <div className="grid grid-cols-2 gap-3">
             {!selectedProduct && (
               <div className="col-span-2">
-                <label className="block text-xs font-medium text-cocoa-secondary mb-1">
+                <label htmlFor="product-custo-total" className="field-label">
                   Custo total (R$)
                 </label>
-                <input
+                <input id="product-custo-total"
                   type="text"
                   inputMode="decimal"
                   value={simCostReais}
@@ -945,10 +953,10 @@ export function ProductsPage() {
               </div>
             )}
             <div>
-              <label className="block text-xs font-medium text-cocoa-secondary mb-1">
+              <label htmlFor="product-taxa-de-venda" className="field-label">
                 Taxa de venda (%)
               </label>
-              <input
+              <input id="product-taxa-de-venda"
                 type="text"
                 inputMode="decimal"
                 value={simFeePercent}
@@ -957,10 +965,10 @@ export function ProductsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-cocoa-secondary mb-1">
+              <label htmlFor="product-testar-preco" className="field-label">
                 Testar preço (R$)
               </label>
-              <input
+              <input id="product-testar-preco"
                 type="text"
                 inputMode="decimal"
                 value={simCustomPriceReais}
@@ -972,37 +980,37 @@ export function ProductsPage() {
           </div>
 
           {simResult.error ? (
-            <div className="bg-alert-soft border border-alert-border text-alert rounded-md p-3 text-xs">
+            <div className="bg-alert-soft border border-alert-border text-alert rounded-xl p-3 text-xs">
               {simResult.error}
             </div>
           ) : (
-            <div className="bg-linen border border-linen-border rounded-lg p-4 space-y-4">
+            <div className="bg-linen border border-linen-border rounded-xl p-4 space-y-4">
               {simResult.isBelowBreakEven && (
-                <div className="bg-alert-soft border border-alert-border text-alert rounded-md p-2.5 text-xs flex items-center gap-2">
+                <div className="bg-alert-soft border border-alert-border text-alert rounded-xl p-2.5 text-xs flex items-center gap-2">
                   <AlertTriangle size={14} className="shrink-0" />
                   <span>Este preço não cobre os custos.</span>
                 </div>
               )}
 
               <div className="price-hero text-center space-y-1.5 -mx-1">
-                <p className="text-[11px] uppercase tracking-[0.14em] text-[#F2C8A8]">
+                <p className="text-xs text-[#F2C8A8]">
                   {simCustomPriceReais.trim() ? 'Preço em teste' : 'Preço sugerido'}
                 </p>
                 <p className={`price-hero-value ${simResult.isBelowBreakEven ? '!text-[#FF9DB4]' : ''}`}>
-                  {formatCents(simResult.effectivePrice)}
+                  <LivePrice cents={simResult.effectivePrice} />
                 </p>
-                <p className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-white/90">
-                  você ganha {formatCents(simResult.profitCents)}
+                <p className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-white/90">
+                  você ganha <LivePrice cents={simResult.profitCents} />
                 </p>
               </div>
 
               <div className="space-y-1.5">
                 <div className="h-1.5 w-full rounded-full bg-linen-border overflow-hidden flex">
-                  <div style={{ width: `${simResult.costBar}%` }} className="bg-copper h-full" />
-                  <div style={{ width: `${simResult.feeBar}%` }} className="bg-cocoa-subtle h-full" />
-                  <div style={{ width: `${simResult.profitBar}%` }} className="bg-sage h-full" />
+                  <div style={{ width: `${simResult.costBar}%` }} className="bg-copper h-full motion-safe:transition-[width] duration-300 ease-out" />
+                  <div style={{ width: `${simResult.feeBar}%` }} className="bg-cocoa-subtle h-full motion-safe:transition-[width] duration-300 ease-out" />
+                  <div style={{ width: `${simResult.profitBar}%` }} className="bg-sage h-full motion-safe:transition-[width] duration-300 ease-out" />
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-cocoa-secondary">
+                <div className="flex items-center justify-between text-xs text-cocoa-secondary">
                   <span className="inline-flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-copper" />
                     Custo
@@ -1031,7 +1039,7 @@ export function ProductsPage() {
                     className={
                       simResult.profitCents > 0
                         ? 'text-sage font-semibold'
-                        : 'text-alert font-semibold'
+                        : 'text-alert'
                     }
                   >
                     {formatCents(simResult.profitCents)}
@@ -1052,8 +1060,8 @@ export function ProductsPage() {
               <p className="text-xs font-medium text-cocoa">
                 {simMethod === 'margin' ? 'Compare margens' : 'Compare porcentagens de lucro'}
               </p>
-              <div className="rounded-md border border-linen-border overflow-hidden">
-                <div className="grid grid-cols-3 px-3 py-1.5 bg-linen-secondary text-[11px] text-cocoa-subtle">
+              <div className="rounded-xl border border-linen-border overflow-hidden">
+                <div className="grid grid-cols-3 px-3 py-1.5 bg-linen-secondary text-xs text-cocoa-subtle">
                   <span>{simMethod === 'margin' ? 'Margem' : 'Lucro'}</span>
                   <span className="text-right">Preço</span>
                   <span className="text-right">Você ganha</span>
@@ -1105,349 +1113,334 @@ export function ProductsPage() {
       </div>
 
       {/* Guided 3-Step Product Creation & Pricing Drawer */}
-      {showForm && (
-        <div className="fixed inset-0 z-50 bg-cocoa/35 backdrop-blur-[2px] flex justify-end">
-          <div className="bg-linen w-full max-w-[580px] h-full overflow-y-auto border-l border-linen-border p-6 sm:p-7 space-y-6">
-            <div className="flex items-start justify-between gap-4">
+      <Drawer
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        label={editingId ? 'Editar doce' : 'Montar kit ou caixa'}
+        className="max-w-[580px] p-6 sm:p-7"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h3 className="text-xl font-semibold text-cocoa">
+              {editingId ? 'Editar doce' : 'Montar kit ou caixa'}
+            </h3>
+            <p className="text-xs text-cocoa-secondary mt-0.5">
+              Junte receitas, ingredientes e embalagens que você já salvou.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Fechar"
+            onClick={() => setShowForm(false)}
+            className="p-2 rounded-full text-cocoa-secondary hover:bg-linen-hover"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {formError && (
+          <div className="bg-alert-soft border border-alert-border text-alert rounded-xl p-3 text-xs">
+            {formError}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* PASSO 1 */}
+          <section className="bg-white border border-linen-border rounded-xl p-4 space-y-3">
+            <p className="text-xs font-semibold text-cocoa">1. O que é</p>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="col-span-2">
+                <label htmlFor="product-nome" className="field-label">
+                  Nome *
+                </label>
+                <input id="product-nome"
+                  type="text"
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="Ex.: caixa com 6 brigadeiros"
+                  className="input-editorial"
+                />
+              </div>
               <div>
-                <h3 className="text-xl font-semibold text-cocoa">
-                  {editingId ? 'Editar doce' : 'Montar kit ou caixa'}
-                </h3>
-                <p className="text-xs text-cocoa-secondary mt-0.5">
-                  Junte receitas, ingredientes e embalagens que você já salvou.
+                <label htmlFor="product-categoria" className="field-label">
+                  Categoria
+                </label>
+                <select id="product-categoria"
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  className="input-editorial"
+                >
+                  {PRODUCT_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </section>
+
+          {/* PASSO 2 */}
+          <section className="bg-white border border-linen-border rounded-xl p-4 space-y-3.5">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <p className="text-xs font-semibold text-cocoa">
+                  2. O que vai dentro
+                </p>
+                <p className="text-xs text-cocoa-subtle">
+                  Adicione ingredientes, embalagens ou receitas prontas.
                 </p>
               </div>
+              <strong className="text-sm font-semibold text-cocoa">
+                Custo: {formatCents(formLivePreview.totalCostCents)}
+              </strong>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => setShowForm(false)}
-                className="p-2 rounded-md text-cocoa-secondary hover:bg-linen-hover"
+                onClick={() => addComponentLine('ingredient')}
+                className="btn-secondary h-8 px-2.5 text-xs"
               >
-                <X size={18} />
+                <Plus size={13} /> Ingrediente
+              </button>
+              <button
+                type="button"
+                onClick={() => addComponentLine('packaging')}
+                className="btn-secondary h-8 px-2.5 text-xs"
+              >
+                <Plus size={13} /> Embalagem
+              </button>
+              {recipes.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => addComponentLine('recipe')}
+                  className="btn-secondary h-8 px-2.5 text-xs"
+                >
+                  <Plus size={13} /> Receita pronta
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowQuickIng((v) => !v)}
+                className="text-xs font-medium text-copper hover:underline px-2 py-1"
+              >
+                {showQuickIng ? 'Fechar cadastro rápido' : '+ Ingrediente que ainda não salvei'}
               </button>
             </div>
 
-            {formError && (
-              <div className="bg-alert-soft border border-alert-border text-alert rounded-md p-3 text-xs">
-                {formError}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* PASSO 1 */}
-              <section className="bg-white border border-linen-border rounded-lg p-4 space-y-3">
-                <p className="text-xs font-semibold text-cocoa">1. O que é</p>
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="col-span-2">
-                    <label className="block text-xs font-medium text-cocoa-secondary mb-1">
-                      Nome *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={form.name}
-                      onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      placeholder="Ex.: caixa com 6 brigadeiros"
-                      className="input-editorial"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-cocoa-secondary mb-1">
-                      Categoria
-                    </label>
+            {/* Inline Quick Ingredient Form */}
+            {showQuickIng && (
+              <div className="bg-linen border border-copper/40 rounded-xl p-3.5 space-y-3">
+                <p className="text-xs font-medium text-cocoa">
+                  Novo ingrediente ou embalagem
+                </p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={quickIng.name}
+                    onChange={(e) => setQuickIng({ ...quickIng, name: e.target.value })}
+                    placeholder="Ex: Leite condensado"
+                    className="input-editorial h-9 text-xs col-span-2"
+                  />
+                  <select
+                    value={quickIng.type}
+                    onChange={(e) => {
+                      const t = e.target.value as 'raw_material' | 'packaging';
+                      setQuickIng({
+                        ...quickIng,
+                        type: t,
+                        purchaseUnit: t === 'packaging' ? 'un' : 'kg',
+                        referenceUnit: t === 'packaging' ? 'un' : 'g',
+                      });
+                    }}
+                    className="input-editorial h-9 text-xs"
+                  >
+                    <option value="raw_material">Ingrediente</option>
+                    <option value="packaging">Embalagem</option>
+                  </select>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={quickIng.priceReais}
+                    onChange={(e) => setQuickIng({ ...quickIng, priceReais: e.target.value })}
+                    placeholder="Preço pago (R$ ex: 7,50)"
+                    className="input-editorial h-9 text-xs"
+                  />
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={quickIng.quantity}
+                    onChange={(e) => setQuickIng({ ...quickIng, quantity: e.target.value })}
+                    placeholder="Qtd (ex: 395)"
+                    className="input-editorial h-9 text-xs"
+                  />
+                  <div className="grid grid-cols-2 gap-1.5">
                     <select
-                      value={form.category}
-                      onChange={(e) => setForm({ ...form, category: e.target.value })}
-                      className="input-editorial"
+                      value={quickIng.purchaseUnit}
+                      onChange={(e) => {
+                        const u = e.target.value as Unit;
+                        setQuickIng({
+                          ...quickIng,
+                          purchaseUnit: u,
+                          referenceUnit: COMPATIBLE_UNITS[u][0],
+                        });
+                      }}
+                      className="input-editorial h-9 text-xs px-2"
                     >
-                      {PRODUCT_CATEGORIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
+                      <option value="kg">kg</option>
+                      <option value="g">g</option>
+                      <option value="L">L</option>
+                      <option value="ml">ml</option>
+                      <option value="un">un</option>
+                    </select>
+                    <select
+                      value={quickIng.referenceUnit}
+                      onChange={(e) =>
+                        setQuickIng({ ...quickIng, referenceUnit: e.target.value as Unit })
+                      }
+                      className="input-editorial h-9 text-xs px-2"
+                    >
+                      {COMPATIBLE_UNITS[quickIng.purchaseUnit].map((u) => (
+                        <option key={u} value={u}>
+                          uso: {u}
                         </option>
                       ))}
                     </select>
                   </div>
                 </div>
-              </section>
-
-              {/* PASSO 2 */}
-              <section className="bg-white border border-linen-border rounded-lg p-4 space-y-3.5">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div>
-                    <p className="text-xs font-semibold text-cocoa">
-                      2. O que vai dentro
-                    </p>
-                    <p className="text-[11px] text-cocoa-subtle">
-                      Adicione ingredientes, embalagens ou receitas prontas.
-                    </p>
-                  </div>
-                  <strong className="text-sm font-semibold text-cocoa">
-                    Custo: {formatCents(formLivePreview.totalCostCents)}
-                  </strong>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowQuickIng(false)}
+                    className="btn-secondary h-8 text-xs"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingQuickIng}
+                    onClick={handleCreateQuickIngredient}
+                    className="btn-primary h-8 text-xs"
+                  >
+                    {savingQuickIng ? 'Salvando...' : 'Salvar e adicionar'}
+                  </button>
                 </div>
+              </div>
+            )}
 
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => addComponentLine('ingredient')}
-                    className="btn-secondary h-8 px-2.5 text-xs"
-                  >
-                    <Plus size={13} /> Ingrediente
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => addComponentLine('packaging')}
-                    className="btn-secondary h-8 px-2.5 text-xs"
-                  >
-                    <Plus size={13} /> Embalagem
-                  </button>
-                  {recipes.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => addComponentLine('recipe')}
-                      className="btn-secondary h-8 px-2.5 text-xs"
+            {form.components.length === 0 ? (
+              <p className="text-xs text-cocoa-subtle py-2">
+                Nenhum item adicionado ainda. Use os botões acima para compor o custo.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {form.components.map((comp, idx) => {
+                  const lineCost = computeComponentCost(comp);
+                  return (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-12 gap-2 items-center bg-linen border border-linen-border p-2 rounded-full"
                     >
-                      <Plus size={13} /> Receita pronta
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setShowQuickIng((v) => !v)}
-                    className="text-xs font-medium text-copper hover:underline px-2 py-1"
-                  >
-                    {showQuickIng ? 'Fechar cadastro rápido' : '+ Ingrediente que ainda não salvei'}
-                  </button>
-                </div>
-
-                {/* Inline Quick Ingredient Form */}
-                {showQuickIng && (
-                  <div className="bg-linen border border-copper/40 rounded-md p-3.5 space-y-3">
-                    <p className="text-xs font-medium text-cocoa">
-                      Novo ingrediente ou embalagem
-                    </p>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <input
-                        type="text"
-                        value={quickIng.name}
-                        onChange={(e) => setQuickIng({ ...quickIng, name: e.target.value })}
-                        placeholder="Ex: Leite condensado"
-                        className="input-editorial h-9 text-xs col-span-2"
-                      />
                       <select
-                        value={quickIng.type}
-                        onChange={(e) => {
-                          const t = e.target.value as 'raw_material' | 'packaging';
-                          setQuickIng({
-                            ...quickIng,
-                            type: t,
-                            purchaseUnit: t === 'packaging' ? 'un' : 'kg',
-                            referenceUnit: t === 'packaging' ? 'un' : 'g',
-                          });
-                        }}
-                        className="input-editorial h-9 text-xs"
+                        value={comp.target_id}
+                        onChange={(e) =>
+                          updateComponentLine(idx, { target_id: e.target.value })
+                        }
+                        className="col-span-5 bg-white border border-linen-border rounded px-2 py-1.5 text-xs"
                       >
-                        <option value="raw_material">Ingrediente</option>
-                        <option value="packaging">Embalagem</option>
+                        {comp.component_type === 'recipe'
+                          ? recipes.map((r) => (
+                              <option key={r.id} value={r.id}>
+                                [Receita] {r.name}
+                              </option>
+                            ))
+                          : ingredients.map((i) => (
+                              <option key={i.id} value={i.id}>
+                                {i.name}
+                              </option>
+                            ))}
                       </select>
                       <input
                         type="text"
                         inputMode="decimal"
-                        value={quickIng.priceReais}
-                        onChange={(e) => setQuickIng({ ...quickIng, priceReais: e.target.value })}
-                        placeholder="Preço pago (R$ ex: 7,50)"
-                        className="input-editorial h-9 text-xs"
-                      />
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={quickIng.quantity}
-                        onChange={(e) => setQuickIng({ ...quickIng, quantity: e.target.value })}
-                        placeholder="Qtd (ex: 395)"
-                        className="input-editorial h-9 text-xs"
-                      />
-                      <div className="grid grid-cols-2 gap-1.5">
-                        <select
-                          value={quickIng.purchaseUnit}
-                          onChange={(e) => {
-                            const u = e.target.value as Unit;
-                            setQuickIng({
-                              ...quickIng,
-                              purchaseUnit: u,
-                              referenceUnit: COMPATIBLE_UNITS[u][0],
-                            });
-                          }}
-                          className="input-editorial h-9 text-xs px-2"
-                        >
-                          <option value="kg">kg</option>
-                          <option value="g">g</option>
-                          <option value="L">L</option>
-                          <option value="ml">ml</option>
-                          <option value="un">un</option>
-                        </select>
-                        <select
-                          value={quickIng.referenceUnit}
-                          onChange={(e) =>
-                            setQuickIng({ ...quickIng, referenceUnit: e.target.value as Unit })
-                          }
-                          className="input-editorial h-9 text-xs px-2"
-                        >
-                          {COMPATIBLE_UNITS[quickIng.purchaseUnit].map((u) => (
-                            <option key={u} value={u}>
-                              uso: {u}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                    <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowQuickIng(false)}
-                        className="btn-secondary h-8 text-xs"
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        type="button"
-                        disabled={savingQuickIng}
-                        onClick={handleCreateQuickIngredient}
-                        className="btn-primary h-8 text-xs"
-                      >
-                        {savingQuickIng ? 'Salvando...' : 'Salvar e adicionar'}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {form.components.length === 0 ? (
-                  <p className="text-xs text-cocoa-subtle py-2">
-                    Nenhum item adicionado ainda. Use os botões acima para compor o custo.
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {form.components.map((comp, idx) => {
-                      const lineCost = computeComponentCost(comp);
-                      return (
-                        <div
-                          key={idx}
-                          className="grid grid-cols-12 gap-2 items-center bg-linen border border-linen-border p-2 rounded-md"
-                        >
-                          <select
-                            value={comp.target_id}
-                            onChange={(e) =>
-                              updateComponentLine(idx, { target_id: e.target.value })
-                            }
-                            className="col-span-5 bg-white border border-linen-border rounded px-2 py-1.5 text-xs"
-                          >
-                            {comp.component_type === 'recipe'
-                              ? recipes.map((r) => (
-                                  <option key={r.id} value={r.id}>
-                                    [Receita] {r.name}
-                                  </option>
-                                ))
-                              : ingredients.map((i) => (
-                                  <option key={i.id} value={i.id}>
-                                    {i.name}
-                                  </option>
-                                ))}
-                          </select>
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            value={comp.quantity}
-                            onChange={(e) =>
-                              updateComponentLine(idx, { quantity: e.target.value })
-                            }
-                            className="col-span-2 bg-white border border-linen-border rounded px-2 py-1.5 text-xs"
-                          />
-                          <span className="col-span-1 text-[11px] text-cocoa-secondary text-center">
-                            {comp.unit}
-                          </span>
-                          <span className="col-span-3 text-xs font-medium text-cocoa text-right">
-                            {formatCents(lineCost)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => removeComponentLine(idx)}
-                            className="col-span-1 text-alert flex justify-center"
-                          >
-                            <X size={14} />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
-
-              {/* PASSO 3 */}
-              <section className="bg-white border border-linen-border rounded-lg p-4 space-y-4">
-                <div>
-                  <p className="text-xs font-semibold text-cocoa">
-                    3. Seu lucro e preço
-                  </p>
-                  <p className="text-[11px] text-cocoa-subtle">
-                    {activeFeesPct > 0
-                      ? `Taxas ativas de ${(activeFeesPct * 100).toFixed(2).replace('.', ',')}% já incluídas no cálculo.`
-                      : 'Sem taxas de venda ativas (configure em Custos e taxas se usar maquininha/iFood).'}
-                  </p>
-                </div>
-
-                <details className="text-xs text-cocoa-secondary">
-                  <summary className="cursor-pointer py-1">Mudar o jeito de calcular o lucro</summary>
-                  <div className="segmented-track w-full mt-2 grid grid-cols-2">
-                    <button
-                      type="button"
-                      onClick={() => setForm({ ...form, pricingMethod: 'markup' })}
-                      className={`segmented-item text-center ${
-                        form.pricingMethod === 'markup' ? 'segmented-item-active' : ''
-                      }`}
-                    >
-                      Em cima do custo
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setForm({ ...form, pricingMethod: 'margin' })}
-                      className={`segmented-item text-center ${
-                        form.pricingMethod === 'margin' ? 'segmented-item-active' : ''
-                      }`}
-                    >
-                      Dentro do preço
-                    </button>
-                  </div>
-                </details>
-
-                {/* Slider + Presets */}
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <label className="text-xs font-medium text-cocoa-secondary">
-                      {form.pricingMethod === 'markup'
-                        ? 'Porcentagem de lucro sobre o custo'
-                        : 'Margem desejada no preço de venda'}
-                    </label>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={formPercentValue}
+                        value={comp.quantity}
                         onChange={(e) =>
-                          setForm(
-                            form.pricingMethod === 'markup'
-                              ? { ...form, markupPercent: e.target.value, customSalePriceReais: '' }
-                              : { ...form, marginPercent: e.target.value, customSalePriceReais: '' }
-                          )
+                          updateComponentLine(idx, { quantity: e.target.value })
                         }
-                        className="w-16 h-8 bg-linen border border-linen-border rounded px-2 text-right text-sm font-semibold text-copper"
+                        className="col-span-2 bg-white border border-linen-border rounded px-2 py-1.5 text-xs"
                       />
-                      <span className="text-xs text-cocoa-secondary">%</span>
+                      <span className="col-span-1 text-xs text-cocoa-secondary text-center">
+                        {comp.unit}
+                      </span>
+                      <span className="col-span-3 text-xs font-medium text-cocoa text-right">
+                        {formatCents(lineCost)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeComponentLine(idx)}
+                        className="col-span-1 text-alert flex justify-center"
+                      >
+                        <X size={14} />
+                      </button>
                     </div>
-                  </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
 
+          {/* PASSO 3 */}
+          <section className="bg-white border border-linen-border rounded-xl p-4 space-y-4">
+            <div>
+              <p className="text-xs font-semibold text-cocoa">
+                3. Seu lucro e preço
+              </p>
+              <p className="text-xs text-cocoa-subtle">
+                {activeFeesPct > 0
+                  ? `Taxas ativas de ${(activeFeesPct * 100).toFixed(2).replace('.', ',')}% já incluídas no cálculo.`
+                  : 'Sem taxas de venda ativas (configure em Custos e taxas se usar maquininha/iFood).'}
+              </p>
+            </div>
+
+            <details className="text-xs text-cocoa-secondary">
+              <summary className="cursor-pointer py-1">Mudar o jeito de calcular o lucro</summary>
+              <div className="segmented-track w-full mt-2 grid grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, pricingMethod: 'markup' })}
+                  className={`segmented-item text-center ${
+                    form.pricingMethod === 'markup' ? 'segmented-item-active' : ''
+                  }`}
+                >
+                  Em cima do custo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, pricingMethod: 'margin' })}
+                  className={`segmented-item text-center ${
+                    form.pricingMethod === 'margin' ? 'segmented-item-active' : ''
+                  }`}
+                >
+                  Dentro do preço
+                </button>
+              </div>
+            </details>
+
+            {/* Slider + Presets */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <label className="text-xs font-medium text-cocoa-secondary">
+                  {form.pricingMethod === 'markup'
+                    ? 'Porcentagem de lucro sobre o custo'
+                    : 'Margem desejada no preço de venda'}
+                </label>
+                <div className="flex items-center gap-1.5">
                   <input
-                    type="range"
-                    min="0"
-                    max={formSliderMax}
-                    step="1"
-                    value={formSliderNum}
+                    type="text"
+                    inputMode="decimal"
+                    value={formPercentValue}
                     onChange={(e) =>
                       setForm(
                         form.pricingMethod === 'markup'
@@ -1455,116 +1448,139 @@ export function ProductsPage() {
                           : { ...form, marginPercent: e.target.value, customSalePriceReais: '' }
                       )
                     }
-                    className="copper-slider w-full"
+                    className="w-16 h-8 bg-linen border border-linen-border rounded px-2 text-right text-sm font-semibold text-copper"
                   />
+                  <span className="text-xs text-cocoa-secondary">%</span>
+                </div>
+              </div>
 
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[11px] text-cocoa-subtle mr-1">Sugestões:</span>
-                    {(form.pricingMethod === 'markup'
-                      ? QUICK_MARKUP_PRESETS
-                      : QUICK_MARGIN_PRESETS
-                    ).map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() =>
-                          setForm(
-                            form.pricingMethod === 'markup'
-                              ? { ...form, markupPercent: String(preset), customSalePriceReais: '' }
-                              : { ...form, marginPercent: String(preset), customSalePriceReais: '' }
-                          )
-                        }
-                        className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
-                          Number(formPercentValue) === preset
-                            ? 'bg-copper-soft border-copper text-copper'
-                            : 'bg-linen border-linen-border text-cocoa-secondary hover:text-cocoa'
+              <input
+                type="range"
+                min="0"
+                max={formSliderMax}
+                step="1"
+                value={formSliderNum}
+                onChange={(e) =>
+                  setForm(
+                    form.pricingMethod === 'markup'
+                      ? { ...form, markupPercent: e.target.value, customSalePriceReais: '' }
+                      : { ...form, marginPercent: e.target.value, customSalePriceReais: '' }
+                  )
+                }
+                className="copper-slider w-full"
+              />
+
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-xs text-cocoa-subtle mr-1">Sugestões:</span>
+                {(form.pricingMethod === 'markup'
+                  ? QUICK_MARKUP_PRESETS
+                  : QUICK_MARGIN_PRESETS
+                ).map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() =>
+                      setForm(
+                        form.pricingMethod === 'markup'
+                          ? { ...form, markupPercent: String(preset), customSalePriceReais: '' }
+                          : { ...form, marginPercent: String(preset), customSalePriceReais: '' }
+                      )
+                    }
+                    className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
+                      Number(formPercentValue) === preset
+                        ? 'bg-copper-soft border-copper text-copper'
+                        : 'bg-linen border-linen-border text-cocoa-secondary hover:text-cocoa'
+                    }`}
+                  >
+                    {preset}%
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Live Result Box */}
+            <div className="bg-linen border border-linen-border rounded-xl p-4 space-y-2.5">
+              {formLivePreview.error ? (
+                <p className="text-xs text-alert">{formLivePreview.error}</p>
+              ) : (
+                <>
+                  {formLivePreview.isBelowBreakEven && (
+                    <div className="bg-alert-soft border border-alert-border text-alert rounded p-2 text-xs flex items-center gap-2">
+                      <AlertTriangle size={14} className="shrink-0" />
+                      <span>
+                        Atenção: este preço está abaixo do mínimo (
+                        {formatCents(formLivePreview.breakEven)}) e dá prejuízo.
+                      </span>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-3 gap-3 text-center">
+                    <div>
+                      <p className="text-xs text-cocoa-subtle">Preço sugerido</p>
+                      <p className="text-lg font-semibold text-copper mt-0.5">
+                        {formatCents(formLivePreview.suggested)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-cocoa-subtle">Você ganha</p>
+                      <p
+                        className={`text-lg font-semibold mt-0.5 ${
+                          formLivePreview.profitCents > 0 ? 'text-sage' : 'text-alert'
                         }`}
                       >
-                        {preset}%
-                      </button>
-                    ))}
+                        {formatCents(formLivePreview.profitCents)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-cocoa-subtle">Preço mínimo</p>
+                      <p className="text-lg font-semibold text-cocoa mt-0.5">
+                        {formatCents(formLivePreview.breakEven)}
+                      </p>
+                    </div>
                   </div>
-                </div>
+                </>
+              )}
+            </div>
 
-                {/* Live Result Box */}
-                <div className="bg-linen border border-linen-border rounded-lg p-4 space-y-2.5">
-                  {formLivePreview.error ? (
-                    <p className="text-xs text-alert">{formLivePreview.error}</p>
-                  ) : (
-                    <>
-                      {formLivePreview.isBelowBreakEven && (
-                        <div className="bg-alert-soft border border-alert-border text-alert rounded p-2 text-xs flex items-center gap-2">
-                          <AlertTriangle size={14} className="shrink-0" />
-                          <span>
-                            Atenção: este preço está abaixo do mínimo (
-                            {formatCents(formLivePreview.breakEven)}) e dá prejuízo.
-                          </span>
-                        </div>
-                      )}
-                      <div className="grid grid-cols-3 gap-3 text-center">
-                        <div>
-                          <p className="text-[11px] text-cocoa-subtle">Preço sugerido</p>
-                          <p className="text-lg font-semibold text-copper mt-0.5">
-                            {formatCents(formLivePreview.suggested)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] text-cocoa-subtle">Você ganha</p>
-                          <p
-                            className={`text-lg font-semibold mt-0.5 ${
-                              formLivePreview.profitCents > 0 ? 'text-sage' : 'text-alert'
-                            }`}
-                          >
-                            {formatCents(formLivePreview.profitCents)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[11px] text-cocoa-subtle">Preço mínimo</p>
-                          <p className="text-lg font-semibold text-cocoa mt-0.5">
-                            {formatCents(formLivePreview.breakEven)}
-                          </p>
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </div>
+            <div>
+              <label htmlFor="product-quer-arredondar-ou-definir" className="field-label">
+                Quer arredondar ou definir outro preço final? (opcional, R$)
+              </label>
+              <input id="product-quer-arredondar-ou-definir"
+                type="text"
+                inputMode="decimal"
+                value={form.customSalePriceReais}
+                onChange={(e) => setForm({ ...form, customSalePriceReais: e.target.value })}
+                placeholder={`Deixe vazio para usar ${formatCents(formLivePreview.suggested)}`}
+                className="input-editorial"
+              />
+            </div>
+          </section>
 
-                <div>
-                  <label className="block text-xs font-medium text-cocoa-secondary mb-1">
-                    Quer arredondar ou definir outro preço final? (opcional, R$)
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={form.customSalePriceReais}
-                    onChange={(e) => setForm({ ...form, customSalePriceReais: e.target.value })}
-                    placeholder={`Deixe vazio para usar ${formatCents(formLivePreview.suggested)}`}
-                    className="input-editorial"
-                  />
-                </div>
-              </section>
-
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="btn-secondary flex-1 h-10"
-                >
-                  Cancelar
-                </button>
-                <button type="submit" disabled={saving} className="btn-primary flex-1 h-10">
-                  {saving ? 'Salvando...' : editingId ? 'Salvar mudanças' : 'Salvar'}
-                </button>
-              </div>
-            </form>
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="btn-secondary flex-1 h-10"
+            >
+              Cancelar
+            </button>
+            <button type="submit" disabled={saving} className="btn-primary flex-1 h-10">
+              {saving ? 'Salvando...' : editingId ? 'Salvar mudanças' : 'Salvar'}
+            </button>
           </div>
-        </div>
-      )}
+        </form>
+      </Drawer>
 
       {/* History Drawer */}
-      {historyProduct && (
-        <div className="fixed inset-0 z-50 bg-cocoa/35 backdrop-blur-[2px] flex justify-end">
-          <div className="bg-linen w-full max-w-[440px] h-full overflow-y-auto border-l border-linen-border p-6 space-y-6">
+      <Drawer
+        open={historyProduct !== null}
+        onClose={() => setHistoryProduct(null)}
+        label="Histórico de preços"
+        className="max-w-[440px] p-6"
+        dismissible
+      >
+        {historyProduct && (
+          <>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-lg font-semibold text-cocoa">Histórico de preços</h3>
@@ -1572,8 +1588,9 @@ export function ProductsPage() {
               </div>
               <button
                 type="button"
+                aria-label="Fechar"
                 onClick={() => setHistoryProduct(null)}
-                className="p-2 rounded-md text-cocoa-secondary hover:bg-linen-hover"
+                className="p-2 rounded-full text-cocoa-secondary hover:bg-linen-hover"
               >
                 <X size={18} />
               </button>
@@ -1592,7 +1609,7 @@ export function ProductsPage() {
                       <strong className="text-sm font-semibold text-cocoa">
                         Venda {formatCents(entry.sale_price_cents)}
                       </strong>
-                      <span className="text-[11px] text-cocoa-subtle">
+                      <span className="text-xs text-cocoa-subtle">
                         {formatDateBR(entry.recorded_at)}
                       </span>
                     </div>
@@ -1603,9 +1620,9 @@ export function ProductsPage() {
                 ))}
               </ol>
             )}
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Drawer>
     </div>
   );
 }

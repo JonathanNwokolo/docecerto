@@ -6,13 +6,14 @@ import {
   BarChart3,
   SlidersHorizontal,
   LogOut,
+  UserRound,
   Calculator,
   Menu,
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { SweetDoodles } from './SweetDoodles';
+import { usePresence } from '../utils/usePresence';
 
 interface LayoutProps {
   userName?: string | null;
@@ -31,6 +32,7 @@ const moreItems = [
   { to: '/receitas', label: 'Receitas', icon: BookOpen },
   { to: '/relatorios', label: 'Relatórios e backup', icon: BarChart3 },
   { to: '/custos', label: 'Custos e taxas', icon: SlidersHorizontal },
+  { to: '/conta', label: 'Minha conta', icon: UserRound },
 ];
 
 const ROUTE_TITLES: Record<string, string> = {
@@ -41,6 +43,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/produtos': 'Meus doces',
   '/relatorios': 'Relatórios e backup',
   '/custos': 'Custos e taxas',
+  '/conta': 'Minha conta',
 };
 
 export function Layout({ userName, onLogout }: LayoutProps) {
@@ -50,10 +53,12 @@ export function Layout({ userName, onLogout }: LayoutProps) {
   const currentTitle = ROUTE_TITLES[location.pathname] ?? 'Calcular';
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const menu = usePresence(menuOpen, 160);
+
   useEffect(() => setMenuOpen(false), [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-linen text-cocoa flex">
+    <div className="paper min-h-screen text-cocoa flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:w-[232px] bg-choco text-linen z-30" style={{ backgroundImage: "radial-gradient(circle at 0% 0%, rgba(214,69,107,0.18), transparent 45%), linear-gradient(180deg, #3F2519 0%, #2A1812 100%)" }}>
         <div className="h-16 px-5 flex items-center">
@@ -122,7 +127,7 @@ export function Layout({ userName, onLogout }: LayoutProps) {
 
           {userName && (
             <div className="pt-3 mt-2 border-t border-white/10 flex items-center gap-2 px-2">
-              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-berry to-copper text-white font-semibold text-[11px] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-berry to-copper text-white font-semibold text-xs flex items-center justify-center shrink-0">
                 {initial}
               </div>
               <span className="text-xs text-linen/80 truncate">{displayName}</span>
@@ -132,7 +137,6 @@ export function Layout({ userName, onLogout }: LayoutProps) {
       </aside>
 
       {/* Main Content Shell */}
-      <SweetDoodles />
       <div className="relative z-10 flex-1 flex flex-col min-w-0 lg:pl-[232px]">
         <header className="h-14 border-b border-linen-border/70 bg-linen/80 backdrop-blur-md sticky top-0 z-20 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2 lg:hidden min-w-0">
@@ -158,18 +162,20 @@ export function Layout({ userName, onLogout }: LayoutProps) {
           </div>
         </header>
 
-        {menuOpen && (
+        {menu.mounted && (
           <>
             <button
               type="button"
               aria-label="Fechar menu"
-              className="lg:hidden fixed inset-0 z-30 bg-cocoa/25"
+              data-closing={menu.closing || undefined}
+              className="menu-scrim lg:hidden fixed inset-0 z-30 bg-cocoa/25"
               onClick={() => setMenuOpen(false)}
             />
             <nav
               id="menu-mais"
               aria-label="Mais opções"
-              className="lg:hidden fixed top-[60px] right-3 z-40 w-60 bg-white border border-linen-border rounded-2xl shadow-lift p-1.5"
+              data-closing={menu.closing || undefined}
+              className="menu-pop lg:hidden fixed top-[60px] right-3 z-40 w-60 bg-white border border-linen-border rounded-2xl shadow-lift p-1.5"
             >
               {moreItems.map(({ to, label, icon: Icon }) => (
                 <NavLink
@@ -200,7 +206,9 @@ export function Layout({ userName, onLogout }: LayoutProps) {
         )}
 
         <main className="flex-1 w-full max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-24 lg:pb-12">
-          <Outlet />
+          <div key={location.pathname} className="page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
 
@@ -222,7 +230,7 @@ export function Layout({ userName, onLogout }: LayoutProps) {
               }
             >
               <Icon size={18} strokeWidth={1.8} />
-              <span className="text-[11px] leading-none">{label}</span>
+              <span className="text-xs leading-none">{label}</span>
             </NavLink>
           ))}
         </div>

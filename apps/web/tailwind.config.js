@@ -14,8 +14,8 @@ export default {
           border: '#EADCC9',
         },
         copper: {
-          DEFAULT: '#C2682B',
-          dark: '#A2531E',
+          DEFAULT: '#A9531D',
+          dark: '#8F4416',
           soft: '#FCEBDA',
         },
         choco: {
@@ -35,7 +35,7 @@ export default {
         cocoa: {
           DEFAULT: '#2B1D17',
           secondary: '#6B5A4E',
-          subtle: '#9C8A7C',
+          subtle: '#766456',
         },
         alert: {
           DEFAULT: '#C0392B',

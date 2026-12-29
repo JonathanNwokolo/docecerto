@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useConfirm } from '../components/ConfirmDialog';
+import { Drawer } from '../components/Drawer';
+import { EmptyState } from '../components/EmptyState';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Search, Pencil, Trash2, X, BookOpen, Clock, Layers } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, X, Clock, Layers } from 'lucide-react';
 import {
   areUnitsCompatible,
   calculateLaborCost,
@@ -67,6 +70,7 @@ const INITIAL_FORM: RecipeFormState = {
 };
 
 export function RecipesPage() {
+  const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
   const [recipes, setRecipes] = useState<RecipeDTO[]>([]);
   const [ingredients, setIngredients] = useState<IngredientDTO[]>([]);
@@ -341,7 +345,12 @@ export function RecipesPage() {
   }
 
   async function handleDelete(recipe: RecipeDTO) {
-    if (!window.confirm(`Deseja excluir a receita "${recipe.name}"?`)) return;
+    const ok = await confirm({
+      title: `Excluir a receita ${recipe.name}?`,
+      text: 'Não dá para desfazer.',
+      action: 'Excluir receita',
+    });
+    if (!ok) return;
     try {
       await api.deleteRecipe(recipe.id);
       await loadAll();
@@ -408,7 +417,7 @@ export function RecipesPage() {
       </section>
 
       {error && (
-        <div className="bg-alert-soft border border-alert-border text-alert rounded-[5px] p-3.5 text-xs">
+        <div className="bg-alert-soft border border-alert-border text-alert rounded-xl p-3.5 text-xs">
           {error}
         </div>
       )}
@@ -419,14 +428,15 @@ export function RecipesPage() {
           Carregando receitas...
         </div>
       ) : filtered.length === 0 ? (
-        <div className="editorial-card py-14 px-6 text-center space-y-2.5">
-          <BookOpen size={28} className="mx-auto text-sage/80" strokeWidth={1.6} />
-          <h3 className="font-editorial text-xl text-cocoa">Nenhuma receita encontrada</h3>
-          <p className="text-xs text-cocoa-secondary max-w-sm mx-auto">
-            Monte suas receitas combinando ingredientes e sub-receitas para descobrir o custo exato
-            de cada preparo.
-          </p>
-        </div>
+        <EmptyState
+          art="tigela"
+          title={recipes.length === 0 ? 'Nenhuma receita ainda' : 'Nenhuma receita encontrada'}
+          text={
+            recipes.length === 0
+              ? 'Junte ingredientes e outras receitas para descobrir o custo exato de cada preparo.'
+              : 'Tente limpar a busca ou mudar a categoria.'
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filtered.map((recipe) => {
@@ -449,7 +459,7 @@ export function RecipesPage() {
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] px-2.5 py-1 rounded-full bg-linen-secondary text-cocoa-secondary">
+                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-linen-secondary text-cocoa-secondary">
                       {recipe.category || 'Receita'}
                     </span>
                     <div className="flex items-center gap-0.5">
@@ -457,7 +467,7 @@ export function RecipesPage() {
                         type="button"
                         onClick={() => openEditModal(recipe)}
                         title="Editar receita"
-                        className="p-2 rounded-[5px] text-cocoa-secondary hover:bg-copper-soft hover:text-copper transition-colors"
+                        className="p-2 rounded-full text-cocoa-secondary hover:bg-copper-soft hover:text-copper transition-colors"
                       >
                         <Pencil size={14} />
                       </button>
@@ -465,14 +475,14 @@ export function RecipesPage() {
                         type="button"
                         onClick={() => handleDelete(recipe)}
                         title="Excluir receita"
-                        className="p-2 rounded-[5px] text-cocoa-secondary hover:bg-alert-soft hover:text-alert transition-colors"
+                        className="p-2 rounded-full text-cocoa-secondary hover:bg-alert-soft hover:text-alert transition-colors"
                       >
                         <Trash2 size={14} />
                       </button>
                     </div>
                   </div>
 
-                  <h3 className="font-editorial text-[23px] leading-snug text-cocoa">
+                  <h3 className="font-display font-semibold text-[23px] leading-snug text-cocoa">
                     {recipe.name}
                   </h3>
                   <p className="text-xs text-cocoa-subtle">
@@ -492,13 +502,13 @@ export function RecipesPage() {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <p className="eyebrow">Custo da receita</p>
-                      <p className="font-editorial text-[22px] text-cocoa mt-0.5">
+                      <p className="font-display font-semibold text-[22px] text-cocoa mt-0.5">
                         {formatCents(recipe.cost_summary.total_cost_cents)}
                       </p>
                     </div>
                     <div className="text-right">
                       <p className="eyebrow">Por {recipe.yield_unit}</p>
-                      <p className="font-editorial text-[22px] text-copper mt-0.5">
+                      <p className="font-display font-semibold text-[22px] text-copper mt-0.5">
                         {formatCents(recipe.cost_summary.unit_cost_cents)}
                       </p>
                     </div>
@@ -511,7 +521,7 @@ export function RecipesPage() {
                       <div style={{ width: `${laborPct}%` }} className="bg-cocoa-subtle h-full" />
                       <div style={{ width: `${fixedPct}%` }} className="bg-sage h-full" />
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-cocoa-secondary">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-cocoa-secondary">
                       <span className="inline-flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-copper" />
                         Ingredientes {formatCents(insumosCents)}
@@ -534,313 +544,315 @@ export function RecipesPage() {
       )}
 
       {/* Right Slide-Over Drawer: Create / Edit Recipe */}
-      {showForm && (
-        <div className="fixed inset-0 z-50 bg-cocoa/35 backdrop-blur-[2px] flex justify-end">
-          <div className="bg-linen w-full max-w-[540px] h-full overflow-y-auto border-l border-linen-border p-6 sm:p-8 space-y-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="eyebrow">{editingId ? 'Atualizar receita' : 'Nova criação'}</p>
-                <h3 className="font-editorial text-2xl text-cocoa mt-1">
-                  {editingId ? 'Editar receita' : 'Nova receita'}
-                </h3>
-              </div>
+      <Drawer
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        label={editingId ? 'Editar receita' : 'Nova receita'}
+        className="max-w-[540px] p-6 sm:p-8"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="eyebrow">{editingId ? 'Atualizar receita' : 'Nova criação'}</p>
+            <h3 className="font-display font-semibold text-2xl text-cocoa mt-1">
+              {editingId ? 'Editar receita' : 'Nova receita'}
+            </h3>
+          </div>
+          <button
+            type="button"
+            aria-label="Fechar"
+            onClick={() => setShowForm(false)}
+            className="p-2 rounded-full text-cocoa-secondary hover:bg-linen-secondary"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {formError && (
+          <div className="bg-alert-soft border border-alert-border text-alert rounded-xl p-3 text-xs">
+            {formError}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label htmlFor="recipe-nome-da-receita" className="field-label">
+              Nome da receita *
+            </label>
+            <input id="recipe-nome-da-receita"
+              type="text"
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder="Ex: Massa de Chocolate 50%"
+              className="input-editorial"
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label htmlFor="recipe-categoria" className="field-label">
+                Categoria
+              </label>
+              <select id="recipe-categoria"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                className="input-editorial"
+              >
+                {RECIPE_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="recipe-rendimento" className="field-label">
+                Rendimento *
+              </label>
+              <input id="recipe-rendimento"
+                type="text"
+                inputMode="decimal"
+                required
+                value={form.yieldAmount}
+                onChange={(e) => setForm({ ...form, yieldAmount: e.target.value })}
+                className="input-editorial"
+              />
+            </div>
+            <div>
+              <label htmlFor="recipe-unidade" className="field-label">
+                Unidade
+              </label>
+              <select id="recipe-unidade"
+                value={form.yieldUnit}
+                onChange={(e) => setForm({ ...form, yieldUnit: e.target.value })}
+                className="input-editorial"
+              >
+                <option value="un">un</option>
+                <option value="g">g</option>
+                <option value="ml">ml</option>
+                <option value="porções">porções</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-cocoa-secondary">
+              <Clock size={13} className="text-copper" />
+              Quanto tempo leva?
+            </p>
+            <ChipPicker
+              label="Tempo de trabalho"
+              options={TIME_OPTIONS}
+              value={form.laborHours}
+              onChange={(laborHours) => setForm((prev) => ({ ...prev, laborHours }))}
+              suffix="horas"
+              max={200}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-cocoa-secondary">
+              Gás, luz, plástico e etiqueta
+            </p>
+            <ChipPicker
+              label="Gastos miúdos"
+              options={MISC_OPTIONS}
+              value={form.miscPercent}
+              onChange={(miscPercent) => setForm((prev) => ({ ...prev, miscPercent }))}
+              suffix="%"
+              max={100}
+            />
+          </div>
+
+          {/* Ingredients list */}
+          <div className="space-y-2.5 pt-3 border-t border-linen-border">
+            <div className="flex items-center justify-between">
+              <h4 className="eyebrow text-cocoa">Ingredientes da receita</h4>
               <button
                 type="button"
-                onClick={() => setShowForm(false)}
-                className="p-2 rounded-[5px] text-cocoa-secondary hover:bg-linen-secondary"
+                onClick={addIngredientLine}
+                disabled={ingredients.length === 0}
+                className="text-xs font-semibold text-copper hover:text-copper-dark disabled:opacity-40 inline-flex items-center gap-1"
               >
-                <X size={18} />
+                <Plus size={14} /> Adicionar
               </button>
             </div>
 
-            {formError && (
-              <div className="bg-alert-soft border border-alert-border text-alert rounded-[5px] p-3 text-xs">
-                {formError}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div>
-                <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                  Nome da receita *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Ex: Massa de Chocolate 50%"
-                  className="input-editorial"
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                    Categoria
-                  </label>
-                  <select
-                    value={form.category}
-                    onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className="input-editorial"
-                  >
-                    {RECIPE_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                    Rendimento *
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    required
-                    value={form.yieldAmount}
-                    onChange={(e) => setForm({ ...form, yieldAmount: e.target.value })}
-                    className="input-editorial"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                    Unidade
-                  </label>
-                  <select
-                    value={form.yieldUnit}
-                    onChange={(e) => setForm({ ...form, yieldUnit: e.target.value })}
-                    className="input-editorial"
-                  >
-                    <option value="un">un</option>
-                    <option value="g">g</option>
-                    <option value="ml">ml</option>
-                    <option value="porções">porções</option>
-                  </select>
-                </div>
-              </div>
-
+            {ingredients.length === 0 ? (
+              <p className="text-xs text-cocoa-secondary bg-linen-secondary p-3 rounded-xl">
+                Cadastre ingredientes primeiro para vinculá-los à receita.
+              </p>
+            ) : form.ingredients.length === 0 ? (
+              <p className="text-xs text-cocoa-subtle">Nenhum ingrediente adicionado.</p>
+            ) : (
               <div className="space-y-2">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-cocoa-secondary">
-                  <Clock size={13} className="text-copper" />
-                  Quanto tempo leva?
-                </p>
-                <ChipPicker
-                  label="Tempo de trabalho"
-                  options={TIME_OPTIONS}
-                  value={form.laborHours}
-                  onChange={(laborHours) => setForm((prev) => ({ ...prev, laborHours }))}
-                  suffix="horas"
-                  max={200}
-                />
-              </div>
+                {form.ingredients.map((line, index) => {
+                  const selectedIng = ingredients.find((i) => i.id === line.ingredient_id);
+                  const allowedUnits = selectedIng
+                    ? COMPATIBLE_UNITS[selectedIng.reference_unit]
+                    : (['g', 'kg', 'ml', 'L', 'un'] as Unit[]);
 
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-cocoa-secondary">
-                  Gás, luz, plástico e etiqueta
-                </p>
-                <ChipPicker
-                  label="Gastos miúdos"
-                  options={MISC_OPTIONS}
-                  value={form.miscPercent}
-                  onChange={(miscPercent) => setForm((prev) => ({ ...prev, miscPercent }))}
-                  suffix="%"
-                  max={100}
-                />
-              </div>
-
-              {/* Ingredients list */}
-              <div className="space-y-2.5 pt-3 border-t border-linen-border">
-                <div className="flex items-center justify-between">
-                  <h4 className="eyebrow text-cocoa">Ingredientes da receita</h4>
-                  <button
-                    type="button"
-                    onClick={addIngredientLine}
-                    disabled={ingredients.length === 0}
-                    className="text-xs font-semibold text-copper hover:text-copper-dark disabled:opacity-40 inline-flex items-center gap-1"
-                  >
-                    <Plus size={14} /> Adicionar
-                  </button>
-                </div>
-
-                {ingredients.length === 0 ? (
-                  <p className="text-xs text-cocoa-secondary bg-linen-secondary p-3 rounded-[5px]">
-                    Cadastre ingredientes primeiro para vinculá-los à receita.
-                  </p>
-                ) : form.ingredients.length === 0 ? (
-                  <p className="text-xs text-cocoa-subtle">Nenhum ingrediente adicionado.</p>
-                ) : (
-                  <div className="space-y-2">
-                    {form.ingredients.map((line, index) => {
-                      const selectedIng = ingredients.find((i) => i.id === line.ingredient_id);
-                      const allowedUnits = selectedIng
-                        ? COMPATIBLE_UNITS[selectedIng.reference_unit]
-                        : (['g', 'kg', 'ml', 'L', 'un'] as Unit[]);
-
-                      return (
-                        <div
-                          key={index}
-                          className="grid grid-cols-12 gap-2 items-center bg-linen-surface border border-linen-border p-2 rounded-[5px]"
-                        >
-                          <select
-                            value={line.ingredient_id}
-                            onChange={(e) =>
-                              updateIngredientLine(index, { ingredient_id: e.target.value })
-                            }
-                            className="col-span-6 bg-linen border border-linen-border rounded-[4px] px-2 py-2 text-xs"
-                          >
-                            {ingredients.map((ing) => (
-                              <option key={ing.id} value={ing.id}>
-                                {ing.name}
-                              </option>
-                            ))}
-                          </select>
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            value={line.quantity}
-                            onChange={(e) =>
-                              updateIngredientLine(index, { quantity: e.target.value })
-                            }
-                            className="col-span-3 bg-linen border border-linen-border rounded-[4px] px-2 py-2 text-xs"
-                            placeholder="Qtd"
-                          />
-                          <select
-                            value={line.unit}
-                            onChange={(e) =>
-                              updateIngredientLine(index, { unit: e.target.value as Unit })
-                            }
-                            className="col-span-2 bg-linen border border-linen-border rounded-[4px] px-1.5 py-2 text-xs"
-                          >
-                            {allowedUnits.map((u) => (
-                              <option key={u} value={u}>
-                                {u}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            onClick={() => removeIngredientLine(index)}
-                            className="col-span-1 text-alert flex justify-center"
-                          >
-                            <X size={15} />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Sub-recipes */}
-              {availableSubRecipes.length > 0 && (
-                <div className="space-y-2.5 pt-3 border-t border-linen-border">
-                  <div className="flex items-center justify-between">
-                    <h4 className="eyebrow text-cocoa inline-flex items-center gap-1.5">
-                      <Layers size={13} className="text-sage" />
-                      Usar outra receita dentro desta (opcional)
-                    </h4>
-                    <button
-                      type="button"
-                      onClick={addSubRecipeLine}
-                      className="text-xs font-semibold text-sage hover:text-sage-dark inline-flex items-center gap-1"
-                    >
-                      <Plus size={14} /> Adicionar
-                    </button>
-                  </div>
-
-                  {form.components.map((comp, index) => (
+                  return (
                     <div
                       key={index}
-                      className="grid grid-cols-12 gap-2 items-center bg-linen-surface border border-linen-border p-2 rounded-[5px]"
+                      className="grid grid-cols-12 gap-2 items-center bg-linen-surface border border-linen-border p-2 rounded-full"
                     >
                       <select
-                        value={comp.child_recipe_id}
+                        value={line.ingredient_id}
                         onChange={(e) =>
-                          updateSubRecipeLine(index, { child_recipe_id: e.target.value })
+                          updateIngredientLine(index, { ingredient_id: e.target.value })
                         }
                         className="col-span-6 bg-linen border border-linen-border rounded-[4px] px-2 py-2 text-xs"
                       >
-                        {availableSubRecipes.map((sub) => (
-                          <option key={sub.id} value={sub.id}>
-                            {sub.name} ({sub.yield_amount} {sub.yield_unit})
+                        {ingredients.map((ing) => (
+                          <option key={ing.id} value={ing.id}>
+                            {ing.name}
                           </option>
                         ))}
                       </select>
                       <input
                         type="text"
                         inputMode="decimal"
-                        value={comp.quantity}
+                        value={line.quantity}
                         onChange={(e) =>
-                          updateSubRecipeLine(index, { quantity: e.target.value })
+                          updateIngredientLine(index, { quantity: e.target.value })
                         }
                         className="col-span-3 bg-linen border border-linen-border rounded-[4px] px-2 py-2 text-xs"
+                        placeholder="Qtd"
                       />
-                      <span className="col-span-2 text-xs text-cocoa-secondary text-center truncate">
-                        {comp.unit}
-                      </span>
+                      <select
+                        value={line.unit}
+                        onChange={(e) =>
+                          updateIngredientLine(index, { unit: e.target.value as Unit })
+                        }
+                        className="col-span-2 bg-linen border border-linen-border rounded-[4px] px-1.5 py-2 text-xs"
+                      >
+                        {allowedUnits.map((u) => (
+                          <option key={u} value={u}>
+                            {u}
+                          </option>
+                        ))}
+                      </select>
                       <button
                         type="button"
-                        onClick={() => removeSubRecipeLine(index)}
+                        onClick={() => removeIngredientLine(index)}
                         className="col-span-1 text-alert flex justify-center"
                       >
                         <X size={15} />
                       </button>
                     </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Live Cost Summary */}
-              <div className="bg-linen-secondary border border-linen-border rounded-[5px] p-4 space-y-2">
-                <div className="flex justify-between text-xs text-cocoa-secondary">
-                  <span>Ingredientes e outras receitas</span>
-                  <span>
-                    {formatCents(
-                      liveCostPreview.ingredientsCents + liveCostPreview.subRecipesCents
-                    )}
-                  </span>
-                </div>
-                <div className="flex justify-between text-xs text-cocoa-secondary">
-                  <span>Seu trabalho e outros gastos</span>
-                  <span>
-                    {formatCents(
-                      liveCostPreview.laborCents +
-                        liveCostPreview.fixedCents +
-                        liveCostPreview.miscCents
-                    )}
-                  </span>
-                </div>
-                <div className="flex justify-between items-baseline pt-2.5 border-t border-linen-border">
-                  <span className="eyebrow text-cocoa">Custo total estimado</span>
-                  <div className="text-right">
-                    <strong className="font-editorial text-2xl font-normal text-copper block">
-                      {formatCents(liveCostPreview.totalCents)}
-                    </strong>
-                    <span className="text-[11px] text-cocoa-secondary">
-                      {formatCents(liveCostPreview.unitCents)} / {form.yieldUnit}
-                    </span>
-                  </div>
-                </div>
+                  );
+                })}
               </div>
+            )}
+          </div>
 
-              <div className="flex gap-3 pt-4 border-t border-linen-border">
+          {/* Sub-recipes */}
+          {availableSubRecipes.length > 0 && (
+            <div className="space-y-2.5 pt-3 border-t border-linen-border">
+              <div className="flex items-center justify-between">
+                <h4 className="eyebrow text-cocoa inline-flex items-center gap-1.5">
+                  <Layers size={13} className="text-sage" />
+                  Usar outra receita dentro desta (opcional)
+                </h4>
                 <button
                   type="button"
-                  onClick={() => setShowForm(false)}
-                  className="btn-secondary flex-1"
+                  onClick={addSubRecipeLine}
+                  className="text-xs font-semibold text-sage hover:text-sage-dark inline-flex items-center gap-1"
                 >
-                  Cancelar
-                </button>
-                <button type="submit" disabled={saving} className="btn-primary flex-1">
-                  {saving ? 'Salvando...' : editingId ? 'Salvar receita' : 'Criar receita'}
+                  <Plus size={14} /> Adicionar
                 </button>
               </div>
-            </form>
+
+              {form.components.map((comp, index) => (
+                <div
+                  key={index}
+                  className="grid grid-cols-12 gap-2 items-center bg-linen-surface border border-linen-border p-2 rounded-full"
+                >
+                  <select
+                    value={comp.child_recipe_id}
+                    onChange={(e) =>
+                      updateSubRecipeLine(index, { child_recipe_id: e.target.value })
+                    }
+                    className="col-span-6 bg-linen border border-linen-border rounded-[4px] px-2 py-2 text-xs"
+                  >
+                    {availableSubRecipes.map((sub) => (
+                      <option key={sub.id} value={sub.id}>
+                        {sub.name} ({sub.yield_amount} {sub.yield_unit})
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={comp.quantity}
+                    onChange={(e) =>
+                      updateSubRecipeLine(index, { quantity: e.target.value })
+                    }
+                    className="col-span-3 bg-linen border border-linen-border rounded-[4px] px-2 py-2 text-xs"
+                  />
+                  <span className="col-span-2 text-xs text-cocoa-secondary text-center truncate">
+                    {comp.unit}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeSubRecipeLine(index)}
+                    className="col-span-1 text-alert flex justify-center"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Live Cost Summary */}
+          <div className="bg-linen-secondary border border-linen-border rounded-xl p-4 space-y-2">
+            <div className="flex justify-between text-xs text-cocoa-secondary">
+              <span>Ingredientes e outras receitas</span>
+              <span>
+                {formatCents(
+                  liveCostPreview.ingredientsCents + liveCostPreview.subRecipesCents
+                )}
+              </span>
+            </div>
+            <div className="flex justify-between text-xs text-cocoa-secondary">
+              <span>Seu trabalho e outros gastos</span>
+              <span>
+                {formatCents(
+                  liveCostPreview.laborCents +
+                    liveCostPreview.fixedCents +
+                    liveCostPreview.miscCents
+                )}
+              </span>
+            </div>
+            <div className="flex justify-between items-baseline pt-2.5 border-t border-linen-border">
+              <span className="eyebrow text-cocoa">Custo total estimado</span>
+              <div className="text-right">
+                <strong className="font-display text-2xl font-semibold text-copper block">
+                  {formatCents(liveCostPreview.totalCents)}
+                </strong>
+                <span className="text-xs text-cocoa-secondary">
+                  {formatCents(liveCostPreview.unitCents)} / {form.yieldUnit}
+                </span>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+
+          <div className="flex gap-3 pt-4 border-t border-linen-border">
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="btn-secondary flex-1"
+            >
+              Cancelar
+            </button>
+            <button type="submit" disabled={saving} className="btn-primary flex-1">
+              {saving ? 'Salvando...' : editingId ? 'Salvar receita' : 'Criar receita'}
+            </button>
+          </div>
+        </form>
+      </Drawer>
     </div>
   );
 }
