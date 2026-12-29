@@ -28,6 +28,9 @@ Copie o `database_id` retornado para `apps/worker/wrangler.toml` (substituindo `
 pnpm --filter worker db:migrate:remote
 ```
 
+O comando aplica só as migrações pendentes de `migrations/`. Em cada atualização com migração nova,
+rode-o **antes** do deploy da API, e publique a API **antes** do front.
+
 ---
 
 ## 2. Segredo e deploy da API

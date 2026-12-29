@@ -1,4 +1,9 @@
-import { areUnitsCompatible, calculateMarkupPriceWithFee, convertUnit } from '@doce-certo/core';
+import {
+  areUnitsCompatible,
+  calculateMarkupPriceWithFee,
+  calculateMiscCost,
+  convertUnit,
+} from '@doce-certo/core';
 
 export type QuickUnit = 'kg' | 'g' | 'L' | 'ml' | 'un';
 
@@ -13,20 +18,24 @@ export interface QuickItem {
   /** How much of it goes into the recipe */
   usedQty: number;
   usedUnit: QuickUnit;
+  /** Share lost in preparation (peel, leftovers), as decimal */
+  lossPct?: number;
 }
 
 export interface QuickInput {
   items: QuickItem[];
-  /** Extra costs for the whole batch (gas, energy, labor...), in cents */
-  extraCents: number;
-  /** Packaging per unit sold, in cents */
-  packagingPerUnitCents: number;
+  /** Gas, power, plastic and labels as a share of the ingredients (0.1 = 10%) */
+  miscPct: number;
+  /** Time cost for the whole batch, in cents */
+  timeCents: number;
   /** How many units the batch yields */
   yieldUnits: number;
   /** Profit over cost, as decimal (1 = 100%) */
   profitPct: number;
   /** Sales fee as decimal (0.05 = 5%) */
   feePct: number;
+  /** Price chosen by the user instead of the suggested one, in cents */
+  customPriceCents?: number;
 }
 
 /** Units that can be used for an item bought in `unit`. */
@@ -39,7 +48,7 @@ export function itemCost(item: QuickItem): number {
   if (item.paidCents <= 0 || item.packageQty <= 0 || item.usedQty <= 0) return 0;
   if (!areUnitsCompatible(item.usedUnit, item.packageUnit)) return 0;
   const usedInPackageUnit = convertUnit(item.usedQty, item.usedUnit, item.packageUnit);
-  return (item.paidCents * usedInPackageUnit) / item.packageQty;
+  return (item.paidCents * usedInPackageUnit) / (item.packageQty * (1 - (item.lossPct ?? 0)));
 }
 
 export function priceForUnit(unitCostCents: number, profitPct: number, feePct: number): number {
@@ -47,18 +56,22 @@ export function priceForUnit(unitCostCents: number, profitPct: number, feePct: n
 }
 
 export function computeQuick(input: QuickInput) {
-  const ingredientsCents = input.items.reduce((acc, it) => acc + itemCost(it), 0);
-  const batchCents = ingredientsCents + Math.max(0, input.extraCents);
+  const ingredientsCents = input.items.reduce((acc, it) => acc + Math.round(itemCost(it)), 0);
+  const miscCents = calculateMiscCost(ingredientsCents, input.miscPct);
+  const batchCents = ingredientsCents + miscCents + Math.max(0, input.timeCents);
   const units = Math.max(1, Math.floor(input.yieldUnits) || 1);
-  const unitCostCents = Math.round(batchCents / units + Math.max(0, input.packagingPerUnitCents));
-  const priceCents = priceForUnit(unitCostCents, input.profitPct, input.feePct);
+  const unitCostCents = Math.round(batchCents / units);
+  const suggestedCents = priceForUnit(unitCostCents, input.profitPct, input.feePct);
+  const priceCents = input.customPriceCents || suggestedCents;
   const feeCents = Math.round(priceCents * input.feePct);
   const profitPerUnitCents = priceCents - feeCents - unitCostCents;
   return {
-    ingredientsCents: Math.round(ingredientsCents),
-    batchCents: Math.round(batchCents),
+    ingredientsCents,
+    miscCents,
+    batchCents,
     units,
     unitCostCents,
+    suggestedCents,
     priceCents,
     feeCents,
     profitPerUnitCents,
@@ -74,7 +87,39 @@ export function referenceUnitFor(unit: QuickUnit): QuickUnit {
   return unit;
 }
 
-/** Items that are complete enough to be saved as ingredients. */
-export function savableItems(items: QuickItem[]): QuickItem[] {
-  return items.filter((it) => it.name.trim() && itemCost(it) > 0);
+/** How the user says how much was used: units, whole packages or kitchen measures. */
+export type UsedMeasure = QuickUnit | 'pack' | 'cup' | 'tbsp' | 'tsp';
+
+/** Volume of each kitchen measure in ml */
+const MEASURE_ML = { cup: 240, tbsp: 15, tsp: 5 } as const;
+
+/** Measures offered for an item. Cups and spoons need volume or a known weight per cup. */
+export function measuresFor(packageUnit: QuickUnit, cupGrams?: number): UsedMeasure[] {
+  const isVolume = packageUnit === 'L' || packageUnit === 'ml';
+  const kitchen: UsedMeasure[] =
+    isVolume || (cupGrams && packageUnit !== 'un') ? ['cup', 'tbsp', 'tsp'] : [];
+  return [...compatibleUnits(packageUnit), 'pack', ...kitchen];
+}
+
+/** Converts any measure into a real unit, so it can be priced and saved. */
+export function toRealQuantity(
+  qty: number,
+  measure: UsedMeasure,
+  packageQty: number,
+  packageUnit: QuickUnit,
+  cupGrams?: number
+): { qty: number; unit: QuickUnit } {
+  if (measure === 'pack') return { qty: Number((qty * packageQty).toFixed(4)), unit: packageUnit };
+  if (measure === 'cup' || measure === 'tbsp' || measure === 'tsp') {
+    const ml = qty * MEASURE_ML[measure];
+    if (packageUnit === 'L' || packageUnit === 'ml') return { qty: Number(ml.toFixed(2)), unit: 'ml' };
+    return { qty: Number(((ml / 240) * (cupGrams ?? 0)).toFixed(2)), unit: 'g' };
+  }
+  return { qty, unit: measure };
+}
+
+/** Rounds up to a price that is easy to charge: 3,47 -> 3,50; 42,30 -> 43,00. */
+export function friendlyPrice(cents: number): number {
+  const step = cents < 200 ? 10 : cents < 2000 ? 50 : cents < 10000 ? 100 : 500;
+  return Math.ceil(cents / step) * step;
 }

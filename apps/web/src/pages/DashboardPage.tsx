@@ -4,9 +4,6 @@ import {
   Plus,
   ArrowRight,
   AlertTriangle,
-  CheckCircle2,
-  Circle,
-  SlidersHorizontal,
   Calculator,
 } from 'lucide-react';
 import { api, type ReportsSummaryDTO } from '../services/api';
@@ -63,25 +60,13 @@ export function DashboardPage({ userName }: DashboardPageProps) {
             {firstName ? `Olá, ${firstName}` : 'Resumo'}
           </h1>
           <p className="text-sm text-cocoa-secondary mt-0.5">
-            Acompanhe custos, margens e preços dos seus produtos.
+            Quanto você ganha com cada doce.
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <Link to="/calculo" className="btn-secondary">
-            <Calculator size={14} />
-            <span>Cálculo rápido</span>
-          </Link>
-          <Link to="/ingredientes?novo=1" className="btn-secondary">
+          <Link to="/?novo=1" className="btn-primary">
             <Plus size={14} />
-            <span>Ingrediente</span>
-          </Link>
-          <Link to="/receitas?nova=1" className="btn-secondary">
-            <Plus size={14} />
-            <span>Receita</span>
-          </Link>
-          <Link to="/produtos?novo=1" className="btn-primary">
-            <Plus size={14} />
-            <span>Novo produto</span>
+            <span>Calcular novo doce</span>
           </Link>
         </div>
       </header>
@@ -94,9 +79,9 @@ export function DashboardPage({ userName }: DashboardPageProps) {
             <span>
               <strong className="text-alert font-semibold">
                 {overview.products_below_break_even}{' '}
-                {overview.products_below_break_even === 1 ? 'produto está' : 'produtos estão'}
+                {overview.products_below_break_even === 1 ? 'doce está' : 'doces estão'}
               </strong>{' '}
-              abaixo do ponto de equilíbrio.
+              dando prejuízo no preço atual.
             </span>
           </div>
           <Link
@@ -112,84 +97,29 @@ export function DashboardPage({ userName }: DashboardPageProps) {
       {/* Summary line: only what changes decisions (margin and profit) */}
       {!isCatalogEmpty && (
         <p className="text-sm text-cocoa-secondary">
-          Seus produtos rendem em média{' '}
+          De cada venda, sobra em média{' '}
           <strong className="text-cocoa font-semibold">
             {loading ? '—' : `${overview.average_margin_percent.toFixed(1).replace('.', ',')}%`}
           </strong>{' '}
-          de margem, ou{' '}
+          do preço, ou{' '}
           <strong className="text-cocoa font-semibold">
             {loading ? '—' : formatCents(overview.average_profit_cents)}
           </strong>{' '}
-          de lucro por item vendido.
+          de lucro por doce vendido.
         </p>
       )}
 
-      {/* Focused Setup Checklist when catalog has no products yet (no redundant empty cards!) */}
+      {/* Nothing saved yet: a single way forward */}
       {isCatalogEmpty ? (
-        <section className="editorial-card divide-y divide-linen-border">
-          <div className="px-5 py-4 flex items-center justify-between gap-4">
-            <div>
-              <h2 className="text-sm font-semibold text-cocoa">Configuração inicial</h2>
-              <p className="text-xs text-cocoa-secondary mt-0.5">
-                Complete os passos abaixo para começar a precificar.
-              </p>
-            </div>
-            <Link
-              to="/custos"
-              className="text-xs text-cocoa-secondary hover:text-cocoa inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-            >
-              <SlidersHorizontal size={13} />
-              <span>Custos e taxas</span>
-            </Link>
-          </div>
-
-          {[
-            {
-              title: 'Cadastrar ingredientes e embalagens',
-              desc: 'Preço de compra, quantidade e perda para calcular o custo unitário.',
-              done: counts.ingredients > 0,
-              to: '/ingredientes?novo=1',
-              action: counts.ingredients > 0 ? `${counts.ingredients} cadastrado(s)` : 'Cadastrar',
-            },
-            {
-              title: 'Montar sua primeira receita',
-              desc: 'Vincule insumos e tempo de preparo com rateio de custos fixos.',
-              done: counts.recipes > 0,
-              to: '/receitas?nova=1',
-              action: counts.recipes > 0 ? `${counts.recipes} criada(s)` : 'Criar receita',
-            },
-            {
-              title: 'Precificar um produto',
-              desc: 'Combine receita e embalagem, simule margem ou markup e defina o preço final.',
-              done: counts.products > 0,
-              to: '/produtos?novo=1',
-              action: 'Criar produto',
-            },
-          ].map((step) => (
-            <div
-              key={step.title}
-              className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            >
-              <div className="flex items-start gap-3">
-                {step.done ? (
-                  <CheckCircle2 size={18} className="text-sage shrink-0 mt-0.5" />
-                ) : (
-                  <Circle size={18} className="text-linen-border shrink-0 mt-0.5" />
-                )}
-                <div>
-                  <p className="text-sm font-medium text-cocoa">{step.title}</p>
-                  <p className="text-xs text-cocoa-secondary mt-0.5">{step.desc}</p>
-                </div>
-              </div>
-              <Link
-                to={step.to}
-                className={`${step.done ? 'btn-secondary' : 'btn-primary'} self-start sm:self-auto shrink-0`}
-              >
-                <span>{step.action}</span>
-                <ArrowRight size={13} />
-              </Link>
-            </div>
-          ))}
+        <section className="editorial-card p-8 text-center space-y-3">
+          <Calculator size={28} className="mx-auto text-copper" strokeWidth={1.6} />
+          <h2 className="text-base font-semibold text-cocoa">Você ainda não salvou nenhum doce</h2>
+          <p className="text-sm text-cocoa-secondary max-w-sm mx-auto">
+            Calcule o primeiro preço. Ingredientes e receita são guardados junto.
+          </p>
+          <Link to="/" className="btn-primary">
+            Calcular meu primeiro preço
+          </Link>
         </section>
       ) : (
         /* Working 2-column view when products exist */
@@ -197,7 +127,7 @@ export function DashboardPage({ userName }: DashboardPageProps) {
           {/* Products Table */}
           <div className="editorial-card overflow-hidden">
             <div className="px-5 py-4 border-b border-linen-border flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-cocoa">Produtos</h2>
+              <h2 className="text-sm font-semibold text-cocoa">Meus doces</h2>
               <Link
                 to="/produtos"
                 className="text-xs font-medium text-copper hover:underline whitespace-nowrap shrink-0"
@@ -209,10 +139,10 @@ export function DashboardPage({ userName }: DashboardPageProps) {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-linen-border text-[11px] font-medium text-cocoa-subtle bg-linen/60">
-                    <th className="py-2.5 px-5 font-medium">Produto</th>
+                    <th className="py-2.5 px-5 font-medium">Doce</th>
                     <th className="py-2.5 px-3 font-medium text-right">Venda</th>
                     <th className="py-2.5 px-3 font-medium text-right">Lucro</th>
-                    <th className="py-2.5 px-5 font-medium text-right">Margem</th>
+                    <th className="py-2.5 px-5 font-medium text-right">Sobra do preço</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-linen-border text-sm">
@@ -261,7 +191,7 @@ export function DashboardPage({ userName }: DashboardPageProps) {
           {/* Recent Ingredient Price Updates */}
           <div className="editorial-card overflow-hidden">
             <div className="px-5 py-4 border-b border-linen-border flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-cocoa">Últimos preços de insumos</h2>
+              <h2 className="text-sm font-semibold text-cocoa">Últimos preços de ingredientes</h2>
               <Link
                 to="/ingredientes"
                 className="text-xs font-medium text-copper hover:underline whitespace-nowrap shrink-0"

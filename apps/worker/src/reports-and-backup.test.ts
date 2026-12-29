@@ -46,6 +46,7 @@ describe('Módulos de Relatórios e Backup JSON - Integração', () => {
         category: 'Doce',
         yield_amount: 20,
         yield_unit: 'un',
+        misc_percentage: 0.1,
         labor_hours: 0,
         ingredients: [{ ingredient_id: ing.data.data.id, quantity: 395, unit: 'g' }],
       },
@@ -109,5 +110,10 @@ describe('Módulos de Relatórios e Backup JSON - Integração', () => {
     expect(summaryBody.data.counts.ingredients).toBe(1);
     expect(summaryBody.data.counts.recipes).toBe(1);
     expect(summaryBody.data.counts.products).toBe(1);
+
+    const recipesAfter = await app.request('/api/recipes', {}, freshEnv);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const recipesBody = (await recipesAfter.json()) as any;
+    expect(recipesBody.data[0].misc_percentage).toBe(0.1);
   });
 });

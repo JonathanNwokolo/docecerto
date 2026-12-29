@@ -75,6 +75,8 @@ export interface ProductWithDetails extends ProductRow {
   components: ProductComponentDetail[];
   cost_summary: ProductCostSummary;
   pricing_summary: ProductPricingSummary;
+  /** Cost when the price was last set or confirmed; null when never recorded */
+  last_priced_cost_cents: number | null;
 }
 
 export interface ProductPriceHistoryRow {
@@ -533,12 +535,20 @@ export class ProductRepository {
     const feeAmountCents = Math.round(effectiveSalePriceCents * activeFeesPct);
     const netRevenueCents = Math.max(0, effectiveSalePriceCents - feeAmountCents);
     const metrics = calculateProfitMetrics(netRevenueCents, totalCostCents);
+    const lastPriced = await this.db
+      .prepare(
+        `SELECT cost_cents FROM product_price_history
+         WHERE product_id = ? ORDER BY recorded_at DESC, rowid DESC LIMIT 1`
+      )
+      .bind(row.id)
+      .first<{ cost_cents: number }>();
     const isBelowBreakEven =
       breakEvenPriceCents > 0 && effectiveSalePriceCents < breakEvenPriceCents;
 
     return {
       ...row,
       components,
+      last_priced_cost_cents: lastPriced?.cost_cents ?? null,
       cost_summary: {
         recipes_cost_cents: recipesCost,
         ingredients_cost_cents: ingredientsCost,

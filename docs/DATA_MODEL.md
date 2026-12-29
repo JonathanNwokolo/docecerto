@@ -81,6 +81,7 @@ Preserva histórico mesmo após atualização do ingrediente.
 | yield_unit | TEXT NOT NULL | "un", "g", "ml", "porções" |
 | prep_time_minutes | INTEGER | Tempo de preparo |
 | labor_hours | REAL | Horas de mão de obra |
+| misc_percentage | REAL | Gastos miúdos sobre o custo dos ingredientes (0 a 1) |
 | notes | TEXT | |
 | created_at | TEXT NOT NULL | |
 | updated_at | TEXT NOT NULL | |

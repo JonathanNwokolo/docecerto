@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2, Check } from 'lucide-react';
 import { calculateFixedCostPerHour } from '@doce-certo/core';
 import { api, type SalesFeeDTO } from '../services/api';
-import { centsToInputValue, formatCents, parseReaisInput } from '../utils/format';
+import { centsToInputValue, formatCents, numberToInput, parseDecimalBR, parseReaisInput } from '../utils/format';
 
 export function SettingsPage() {
-  const [hourlyRateReais, setHourlyRateReais] = useState('25,00');
-  const [monthlyFixedReais, setMonthlyFixedReais] = useState('500,00');
+  const [hourlyRateReais, setHourlyRateReais] = useState('0,00');
+  const [monthlyFixedReais, setMonthlyFixedReais] = useState('0,00');
   const [productiveHours, setProductiveHours] = useState('160');
   const [defaultMarkup, setDefaultMarkup] = useState('50');
   const [defaultMargin, setDefaultMargin] = useState('30');
@@ -30,7 +30,7 @@ export function SettingsPage() {
       ]);
       setHourlyRateReais(centsToInputValue(settingsData.hourly_rate_cents));
       setMonthlyFixedReais(centsToInputValue(settingsData.monthly_fixed_costs_cents));
-      setProductiveHours(String(settingsData.productive_hours_monthly));
+      setProductiveHours(numberToInput(settingsData.productive_hours_monthly));
       setDefaultMarkup(String(Math.round(settingsData.default_markup * 100)));
       setDefaultMargin(String(Math.round(settingsData.default_margin * 100)));
       setFees(feesData);
@@ -48,7 +48,7 @@ export function SettingsPage() {
   const derivedCosts = useMemo(() => {
     const hourly = parseReaisInput(hourlyRateReais);
     const fixedMonthly = parseReaisInput(monthlyFixedReais);
-    const hours = Number.parseFloat(productiveHours.replace(',', '.')) || 0;
+    const hours = parseDecimalBR(productiveHours) || 0;
     const fixedPerHour = hours > 0 ? calculateFixedCostPerHour(fixedMonthly, hours) : 0;
     return {
       hourly,
@@ -62,16 +62,16 @@ export function SettingsPage() {
     setError(null);
     setSavedNotice(false);
 
-    const hours = Number.parseFloat(productiveHours.replace(',', '.'));
-    const markup = (Number.parseFloat(defaultMarkup.replace(',', '.')) || 0) / 100;
-    const margin = (Number.parseFloat(defaultMargin.replace(',', '.')) || 0) / 100;
+    const hours = parseDecimalBR(productiveHours);
+    const markup = (parseDecimalBR(defaultMarkup) || 0) / 100;
+    const margin = (parseDecimalBR(defaultMargin) || 0) / 100;
 
     if (!hours || hours <= 0) {
-      setError('Horas produtivas mensais devem ser maiores que zero.');
+      setError('As horas trabalhadas por mês devem ser maiores que zero.');
       return;
     }
     if (margin < 0 || margin >= 1) {
-      setError('Margem padrão deve ficar entre 0% e 99%.');
+      setError('A margem padrão deve ficar entre 0% e 99%.');
       return;
     }
 
@@ -96,7 +96,7 @@ export function SettingsPage() {
   async function handleAddFee(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const pct = Number.parseFloat(newFeePercent.replace(',', '.'));
+    const pct = parseDecimalBR(newFeePercent);
     if (!newFeeName.trim() || Number.isNaN(pct) || pct < 0 || pct >= 100) {
       setError('Informe um nome e uma taxa válida entre 0% e 99%.');
       return;
@@ -151,7 +151,7 @@ export function SettingsPage() {
       <header>
         <h1 className="text-2xl font-semibold text-cocoa">Custos e taxas</h1>
         <p className="text-sm text-cocoa-secondary mt-0.5">
-          Valor da hora trabalhada, despesas fixas mensais e taxas de venda.
+          Quanto vale sua hora, as contas do mês e as taxas de maquininha ou app.
         </p>
       </header>
 
@@ -166,10 +166,10 @@ export function SettingsPage() {
         <form onSubmit={handleSaveSettings} className="editorial-card p-6 sm:p-7 space-y-6">
           <div>
             <h2 className="text-base font-semibold text-cocoa">
-              Mão de obra e despesas fixas
+              Seu trabalho e as contas do mês
             </h2>
             <p className="text-xs text-cocoa-secondary mt-0.5">
-              Esses valores entram automaticamente no rateio de cada receita.
+              Entram no custo de cada doce conforme o tempo que ele leva.
             </p>
           </div>
 
@@ -189,7 +189,7 @@ export function SettingsPage() {
 
             <div>
               <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                Despesas fixas mensais (R$)
+                Contas do mês, como aluguel e internet (R$)
               </label>
               <input
                 type="text"
@@ -202,7 +202,7 @@ export function SettingsPage() {
 
             <div>
               <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                Horas produtivas por mês
+                Horas que você trabalha por mês
               </label>
               <input
                 type="text"
@@ -212,44 +212,51 @@ export function SettingsPage() {
                 className="input-editorial"
               />
             </div>
-
-            <div>
-              <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                Markup padrão (%)
-              </label>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={defaultMarkup}
-                onChange={(e) => setDefaultMarkup(e.target.value)}
-                className="input-editorial"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                Margem padrão (%)
-              </label>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={defaultMargin}
-                onChange={(e) => setDefaultMargin(e.target.value)}
-                className="input-editorial sm:max-w-[240px]"
-              />
-            </div>
           </div>
+
+          <details className="rounded-xl border border-linen-border bg-white">
+            <summary className="px-4 py-3 text-xs font-medium text-cocoa cursor-pointer">
+              Mais detalhes: lucro padrão da montagem manual
+            </summary>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 px-4 pb-4">
+              <div>
+                <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
+                  Lucro em cima do custo (%)
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={defaultMarkup}
+                  onChange={(e) => setDefaultMarkup(e.target.value)}
+                  className="input-editorial"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
+                  Margem no preço de venda (%)
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={defaultMargin}
+                  onChange={(e) => setDefaultMargin(e.target.value)}
+                  className="input-editorial"
+                />
+              </div>
+            </div>
+          </details>
 
           {/* Derived Cost Summary */}
           <div className="bg-linen-secondary border border-linen-border rounded-[5px] p-5 space-y-2.5 text-xs">
             <div className="flex justify-between text-cocoa-secondary">
-              <span>Custo fixo por hora</span>
+              <span>Contas do mês, por hora</span>
               <strong className="text-cocoa font-medium">
                 {formatCents(derivedCosts.fixedPerHour)}
               </strong>
             </div>
             <div className="flex justify-between text-cocoa-secondary">
-              <span>Sua mão de obra por hora</span>
+              <span>Seu trabalho, por hora</span>
               <strong className="text-cocoa font-medium">{formatCents(derivedCosts.hourly)}</strong>
             </div>
             <div className="flex justify-between items-baseline pt-3 border-t border-linen-border">

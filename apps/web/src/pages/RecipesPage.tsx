@@ -4,6 +4,7 @@ import { Plus, Search, Pencil, Trash2, X, BookOpen, Clock, Layers } from 'lucide
 import {
   areUnitsCompatible,
   calculateLaborCost,
+  calculateMiscCost,
   calculateUnitCost,
   calculateUsageCost,
   convertUnit,
@@ -14,7 +15,8 @@ import {
   type PricingSettingsDTO,
   type RecipeDTO,
 } from '../services/api';
-import { formatCents } from '../utils/format';
+import { ChipPicker, MISC_OPTIONS, TIME_OPTIONS } from '../components/ChipPicker';
+import { formatCents, numberToInput, parseDecimalBR } from '../utils/format';
 
 type Unit = 'kg' | 'g' | 'L' | 'ml' | 'un';
 
@@ -45,7 +47,8 @@ interface RecipeFormState {
   category: string;
   yieldAmount: string;
   yieldUnit: string;
-  laborHours: string;
+  laborHours: number;
+  miscPercent: number;
   notes: string;
   ingredients: IngredientLine[];
   components: SubRecipeLine[];
@@ -56,7 +59,8 @@ const INITIAL_FORM: RecipeFormState = {
   category: 'Recheio',
   yieldAmount: '1',
   yieldUnit: 'un',
-  laborHours: '0.5',
+  laborHours: 0,
+  miscPercent: 0,
   notes: '',
   ingredients: [],
   components: [],
@@ -121,18 +125,19 @@ export function RecipesPage() {
     setForm({
       name: recipe.name,
       category: recipe.category ?? 'Outro',
-      yieldAmount: String(recipe.yield_amount),
+      yieldAmount: numberToInput(recipe.yield_amount),
       yieldUnit: recipe.yield_unit,
-      laborHours: String(recipe.labor_hours ?? 0),
+      laborHours: recipe.labor_hours ?? 0,
+      miscPercent: Number((recipe.misc_percentage * 100).toFixed(2)),
       notes: recipe.notes ?? '',
       ingredients: recipe.ingredients.map((item) => ({
         ingredient_id: item.ingredient_id,
-        quantity: String(item.quantity),
+        quantity: numberToInput(item.quantity),
         unit: item.unit as Unit,
       })),
       components: recipe.components.map((comp) => ({
         child_recipe_id: comp.child_recipe_id,
-        quantity: String(comp.quantity),
+        quantity: numberToInput(comp.quantity),
         unit: comp.unit,
       })),
     });
@@ -186,7 +191,7 @@ export function RecipesPage() {
         ...prev.components,
         {
           child_recipe_id: first.id,
-          quantity: String(first.yield_amount),
+          quantity: numberToInput(first.yield_amount),
           unit: first.yield_unit,
         },
       ],
@@ -217,7 +222,7 @@ export function RecipesPage() {
     let ingredientsCents = 0;
     for (const line of form.ingredients) {
       const ing = ingredients.find((i) => i.id === line.ingredient_id);
-      const qty = Number.parseFloat(line.quantity.replace(',', '.'));
+      const qty = parseDecimalBR(line.quantity);
       if (!ing || !qty || qty <= 0) continue;
       try {
         const purchaseInRef = convertUnit(
@@ -240,7 +245,7 @@ export function RecipesPage() {
     let subRecipesCents = 0;
     for (const comp of form.components) {
       const child = recipes.find((r) => r.id === comp.child_recipe_id);
-      const qty = Number.parseFloat(comp.quantity.replace(',', '.'));
+      const qty = parseDecimalBR(comp.quantity);
       if (!child || !qty || qty <= 0) continue;
       let effectiveQty = qty;
       if (areUnitsCompatible(comp.unit, child.yield_unit)) {
@@ -251,7 +256,7 @@ export function RecipesPage() {
       );
     }
 
-    const hours = Number.parseFloat(form.laborHours.replace(',', '.')) || 0;
+    const hours = form.laborHours;
     const laborCents = settings
       ? calculateLaborCost(settings.hourly_rate_cents, Math.max(0, hours))
       : 0;
@@ -259,8 +264,9 @@ export function RecipesPage() {
       ? Math.round(settings.fixed_cost_per_hour_cents * Math.max(0, hours))
       : 0;
 
-    const totalCents = ingredientsCents + subRecipesCents + laborCents + fixedCents;
-    const yieldNum = Number.parseFloat(form.yieldAmount.replace(',', '.')) || 1;
+    const miscCents = calculateMiscCost(ingredientsCents, form.miscPercent / 100);
+    const totalCents = ingredientsCents + subRecipesCents + laborCents + fixedCents + miscCents;
+    const yieldNum = parseDecimalBR(form.yieldAmount) || 1;
     const unitCents = yieldNum > 0 ? Math.round(totalCents / yieldNum) : totalCents;
 
     return {
@@ -268,6 +274,7 @@ export function RecipesPage() {
       subRecipesCents,
       laborCents,
       fixedCents,
+      miscCents,
       totalCents,
       unitCents,
     };
@@ -277,8 +284,7 @@ export function RecipesPage() {
     e.preventDefault();
     setFormError(null);
 
-    const yieldAmount = Number.parseFloat(form.yieldAmount.replace(',', '.'));
-    const laborHours = Number.parseFloat(form.laborHours.replace(',', '.')) || 0;
+    const yieldAmount = parseDecimalBR(form.yieldAmount);
 
     if (!form.name.trim()) {
       setFormError('Informe o nome da receita.');
@@ -292,7 +298,7 @@ export function RecipesPage() {
     const parsedIngredients = form.ingredients
       .map((line) => ({
         ingredient_id: line.ingredient_id,
-        quantity: Number.parseFloat(line.quantity.replace(',', '.')),
+        quantity: parseDecimalBR(line.quantity),
         unit: line.unit,
       }))
       .filter((line) => line.ingredient_id && line.quantity > 0);
@@ -300,7 +306,7 @@ export function RecipesPage() {
     const parsedComponents = form.components
       .map((comp, idx) => ({
         child_recipe_id: comp.child_recipe_id,
-        quantity: Number.parseFloat(comp.quantity.replace(',', '.')),
+        quantity: parseDecimalBR(comp.quantity),
         unit: comp.unit,
         sort_order: idx,
       }))
@@ -311,7 +317,8 @@ export function RecipesPage() {
       category: form.category.trim() || undefined,
       yield_amount: yieldAmount,
       yield_unit: form.yieldUnit.trim() || 'un',
-      labor_hours: laborHours,
+      labor_hours: form.laborHours,
+      misc_percentage: form.miscPercent / 100,
       notes: form.notes.trim() || undefined,
       ingredients: parsedIngredients,
       components: parsedComponents,
@@ -362,7 +369,7 @@ export function RecipesPage() {
         <div>
           <h1 className="text-2xl font-semibold text-cocoa">Receitas</h1>
           <p className="text-sm text-cocoa-secondary mt-0.5">
-            Massas, recheios, coberturas e doces com custo total e por rendimento.
+            Para quem reaproveita massas e recheios em vários doces.
           </p>
         </div>
         <button type="button" onClick={openCreateModal} className="btn-primary self-start sm:self-auto">
@@ -427,7 +434,8 @@ export function RecipesPage() {
               recipe.cost_summary.ingredients_cost_cents +
               recipe.cost_summary.sub_recipes_cost_cents;
             const laborCents = recipe.cost_summary.labor_cost_cents;
-            const fixedCents = recipe.cost_summary.fixed_cost_cents;
+            const fixedCents =
+              recipe.cost_summary.fixed_cost_cents + recipe.cost_summary.misc_cost_cents;
             const total = Math.max(1, recipe.cost_summary.total_cost_cents);
 
             const insumosPct = (insumosCents / total) * 100;
@@ -473,7 +481,7 @@ export function RecipesPage() {
                       {recipe.yield_amount} {recipe.yield_unit}
                     </strong>
                     {recipe.labor_hours ? ` · ${recipe.labor_hours}h de preparo` : ''} ·{' '}
-                    {recipe.ingredients.length} insumo(s)
+                    {recipe.ingredients.length} {recipe.ingredients.length === 1 ? 'ingrediente' : 'ingredientes'}
                     {recipe.components.length > 0
                       ? ` · ${recipe.components.length} sub-receita(s)`
                       : ''}
@@ -506,15 +514,15 @@ export function RecipesPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-cocoa-secondary">
                       <span className="inline-flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-copper" />
-                        Insumos {formatCents(insumosCents)}
+                        Ingredientes {formatCents(insumosCents)}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-cocoa-subtle" />
-                        Mão de obra {formatCents(laborCents)}
+                        Seu trabalho {formatCents(laborCents)}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-sage" />
-                        Fixos {formatCents(fixedCents)}
+                        Outros gastos {formatCents(fixedCents)}
                       </span>
                     </div>
                   </div>
@@ -531,7 +539,7 @@ export function RecipesPage() {
           <div className="bg-linen w-full max-w-[540px] h-full overflow-y-auto border-l border-linen-border p-6 sm:p-8 space-y-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="eyebrow">{editingId ? 'Editar ficha técnica' : 'Nova criação'}</p>
+                <p className="eyebrow">{editingId ? 'Atualizar receita' : 'Nova criação'}</p>
                 <h3 className="font-editorial text-2xl text-cocoa mt-1">
                   {editingId ? 'Editar receita' : 'Nova receita'}
                 </h3>
@@ -613,17 +621,32 @@ export function RecipesPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="flex items-center gap-1.5 text-xs font-medium text-cocoa-secondary mb-1.5">
+              <div className="space-y-2">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-cocoa-secondary">
                   <Clock size={13} className="text-copper" />
-                  Tempo de mão de obra (horas — ex: 0,5 = 30 min)
-                </label>
-                <input
-                  type="text"
-                  inputMode="decimal"
+                  Quanto tempo leva?
+                </p>
+                <ChipPicker
+                  label="Tempo de trabalho"
+                  options={TIME_OPTIONS}
                   value={form.laborHours}
-                  onChange={(e) => setForm({ ...form, laborHours: e.target.value })}
-                  className="input-editorial"
+                  onChange={(laborHours) => setForm((prev) => ({ ...prev, laborHours }))}
+                  suffix="horas"
+                  max={200}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-cocoa-secondary">
+                  Gás, luz, plástico e etiqueta
+                </p>
+                <ChipPicker
+                  label="Gastos miúdos"
+                  options={MISC_OPTIONS}
+                  value={form.miscPercent}
+                  onChange={(miscPercent) => setForm((prev) => ({ ...prev, miscPercent }))}
+                  suffix="%"
+                  max={100}
                 />
               </div>
 
@@ -716,7 +739,7 @@ export function RecipesPage() {
                   <div className="flex items-center justify-between">
                     <h4 className="eyebrow text-cocoa inline-flex items-center gap-1.5">
                       <Layers size={13} className="text-sage" />
-                      Sub-receitas (opcional)
+                      Usar outra receita dentro desta (opcional)
                     </h4>
                     <button
                       type="button"
@@ -772,7 +795,7 @@ export function RecipesPage() {
               {/* Live Cost Summary */}
               <div className="bg-linen-secondary border border-linen-border rounded-[5px] p-4 space-y-2">
                 <div className="flex justify-between text-xs text-cocoa-secondary">
-                  <span>Insumos + sub-receitas</span>
+                  <span>Ingredientes e outras receitas</span>
                   <span>
                     {formatCents(
                       liveCostPreview.ingredientsCents + liveCostPreview.subRecipesCents
@@ -780,9 +803,13 @@ export function RecipesPage() {
                   </span>
                 </div>
                 <div className="flex justify-between text-xs text-cocoa-secondary">
-                  <span>Mão de obra + custo fixo</span>
+                  <span>Seu trabalho e outros gastos</span>
                   <span>
-                    {formatCents(liveCostPreview.laborCents + liveCostPreview.fixedCents)}
+                    {formatCents(
+                      liveCostPreview.laborCents +
+                        liveCostPreview.fixedCents +
+                        liveCostPreview.miscCents
+                    )}
                   </span>
                 </div>
                 <div className="flex justify-between items-baseline pt-2.5 border-t border-linen-border">

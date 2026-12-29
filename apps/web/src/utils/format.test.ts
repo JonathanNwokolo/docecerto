@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { centsToInputValue, formatCents, formatUnitCost, parseReaisInput } from './format';
+import { centsToInputValue, formatCents, formatUnitCost, numberToInput, parseDecimalBR, parseReaisInput } from './format';
 
 describe('Utilitários de formatação monetária', () => {
   it('converte centavos para BRL', () => {
@@ -12,6 +12,19 @@ describe('Utilitários de formatação monetária', () => {
     expect(parseReaisInput('R$ 12,50')).toBe(1250);
     expect(parseReaisInput('19.99')).toBe(1999);
     expect(parseReaisInput('')).toBe(0);
+  });
+
+  it('entende o ponto de milhar brasileiro', () => {
+    expect(parseReaisInput('1.250,00')).toBe(125000);
+    expect(parseReaisInput('R$ 1.250')).toBe(125000);
+    expect(parseDecimalBR('1.000')).toBe(1000);
+    expect(parseDecimalBR('0.125')).toBe(0.125);
+    expect(parseDecimalBR('1,5')).toBe(1.5);
+    expect(parseDecimalBR('')).toBeNaN();
+  });
+
+  it('relê sem perda um número colocado no campo', () => {
+    for (const n of [1.125, 0.395, 1000, 12.5]) expect(parseDecimalBR(numberToInput(n))).toBe(n);
   });
 
   it('formata centavos para campo de entrada com vírgula', () => {

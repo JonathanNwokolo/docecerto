@@ -133,6 +133,29 @@ describe('Módulos de Receitas e Configurações de Custos - Integração', () =
       expect(res.data.data.cost_summary.unit_cost_cents).toBe(190);
     });
 
+    it('Deve somar gastos miúdos só sobre os ingredientes e permitir alterar', async () => {
+      // 200g chocolate = 800c; 10% de gastos miúdos = 80c; sem tempo -> 880c
+      const res = await request('/api/recipes', {
+        method: 'POST',
+        body: {
+          name: 'Com gastos miúdos',
+          yield_amount: 10,
+          yield_unit: 'un',
+          misc_percentage: 0.1,
+          ingredients: [{ ingredient_id: chocolateId, quantity: 200, unit: 'g' }],
+        },
+      });
+      expect(res.status).toBe(201);
+      expect(res.data.data.cost_summary.misc_cost_cents).toBe(80);
+      expect(res.data.data.cost_summary.total_cost_cents).toBe(880);
+
+      const put = await request(`/api/recipes/${res.data.data.id}`, {
+        method: 'PUT',
+        body: { misc_percentage: 0 },
+      });
+      expect(put.data.data.cost_summary.total_cost_cents).toBe(800);
+    });
+
     it('Deve criar receita composta usando sub-receita', async () => {
       // 300g farinha = 180c + 10 un brigadeiro (metade da receita = 1900c) + 0.5h (1000c MO + 500c fixo) = 3580c
       const res = await request('/api/recipes', {

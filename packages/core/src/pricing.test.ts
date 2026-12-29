@@ -10,6 +10,7 @@ import {
   convertUnit,
   areUnitsCompatible,
 } from './pricing.js';
+import { calculateMiscCost } from './pricing';
 
 describe('Motor Financeiro - Doce Certo', () => {
   describe('Teste 1 — Custo de Ingrediente', () => {
@@ -81,5 +82,13 @@ describe('Motor Financeiro - Doce Certo', () => {
     it('Margem >= 1 lança erro', () => {
       expect(() => calculateMarginPrice(8000, 1)).toThrow();
     });
+  });
+});
+
+describe('Gastos miúdos', () => {
+  it('soma uma fração do custo dos ingredientes, em centavos inteiros', () => {
+    expect(calculateMiscCost(1249, 0.1)).toBe(125);
+    expect(calculateMiscCost(1249, 0)).toBe(0);
+    expect(() => calculateMiscCost(100, 1.5)).toThrow();
   });
 });

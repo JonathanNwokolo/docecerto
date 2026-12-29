@@ -65,6 +65,7 @@ export interface RecipeDTO {
   yield_unit: string;
   prep_time_minutes: number | null;
   labor_hours: number | null;
+  misc_percentage: number;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -75,6 +76,7 @@ export interface RecipeDTO {
     sub_recipes_cost_cents: number;
     labor_cost_cents: number;
     fixed_cost_cents: number;
+    misc_cost_cents: number;
     total_cost_cents: number;
     unit_cost_cents: number;
   };
@@ -88,6 +90,7 @@ export interface CreateRecipePayload {
   yield_unit: string;
   prep_time_minutes?: number;
   labor_hours?: number;
+  misc_percentage?: number;
   notes?: string;
   ingredients?: Array<{
     ingredient_id: string;
@@ -149,6 +152,7 @@ export interface ProductDTO {
   created_at: string;
   updated_at: string;
   components: ProductComponentItemDTO[];
+  last_priced_cost_cents: number | null;
   cost_summary: {
     recipes_cost_cents: number;
     ingredients_cost_cents: number;
@@ -429,6 +433,10 @@ export const api = {
   },
   deleteProduct: async (id: string): Promise<void> => {
     await request(`/api/products/${id}`, { method: 'DELETE' });
+  },
+  /** Confirms the current price for the current cost */
+  confirmProductPrice: async (id: string): Promise<void> => {
+    await request(`/api/products/${id}/snapshot`, { method: 'POST' });
   },
   getProductHistory: async (id: string): Promise<ProductHistoryDTO> => {
     const res = await request<{ data: ProductHistoryDTO }>(`/api/products/${id}/history`);

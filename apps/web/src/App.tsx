@@ -10,6 +10,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { QuickCalcPage } from './pages/QuickCalcPage';
 import { LoginPage } from './pages/LoginPage';
 import { api, type AuthStatusDTO } from './services/api';
+import { clearStoredForm } from './utils/calcForm';
 
 function App() {
   const [authStatus, setAuthStatus] = useState<AuthStatusDTO | null>(null);
@@ -33,6 +34,7 @@ function App() {
   async function handleLogout() {
     try {
       await api.logout();
+      clearStoredForm();
     } finally {
       await refreshAuth();
     }
@@ -65,8 +67,9 @@ function App() {
             />
           }
         >
-          <Route index element={<DashboardPage userName={authStatus?.user?.name} />} />
-          <Route path="/calculo" element={<QuickCalcPage />} />
+          <Route index element={<QuickCalcPage />} />
+          <Route path="/calculo" element={<Navigate to="/" replace />} />
+          <Route path="/resumo" element={<DashboardPage userName={authStatus?.user?.name} />} />
           <Route path="/ingredientes" element={<IngredientsPage />} />
           <Route path="/receitas" element={<RecipesPage />} />
           <Route path="/produtos" element={<ProductsPage />} />

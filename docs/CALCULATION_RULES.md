@@ -58,8 +58,8 @@ Com 10% perda: 300 * 0,667 ≈ 200 centavos = R$ 2,00.
 custo_ingredientes = Σ(custo_uso de cada ingrediente)
 custo_mao_de_obra = valor_hora * horas_producao
 custo_fixo_rateado = (despesas_fixas_mensais / horas_produtivas_mensais) * horas_producao
-custo_outros_diretos = Σ(gastos específicos da receita)
-custo_total_receita = custo_ingredientes + custo_mao_de_obra + custo_fixo_rateado + custo_outros_diretos
+gastos_miudos = custo_ingredientes * percentual_gastos_miudos   (gás, luz, plástico, etiqueta; não incide sobre sub-receitas)
+custo_total_receita = custo_ingredientes + custo_sub_receitas + custo_mao_de_obra + custo_fixo_rateado + gastos_miudos
 ```
 
 ### Custo por Unidade de Rendimento

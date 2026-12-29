@@ -35,7 +35,7 @@ O **Doce Certo** faz essa conta por você e mostra o resultado de forma direta.
 
 <table>
   <tr>
-    <td width="66%"><img src="docs/screenshots/calculo-rapido.png" alt="Cálculo rápido" /></td>
+    <td width="66%"><img src="docs/screenshots/calculo-rapido.png" alt="Cálculo de preço" /></td>
     <td><img src="docs/screenshots/mobile-calculo.png" alt="Cálculo rápido no celular" /></td>
   </tr>
   <tr>
@@ -45,9 +45,13 @@ O **Doce Certo** faz essa conta por você e mostra o resultado de forma direta.
 
 ## Funcionalidades
 
-- **Cálculo rápido** — sem cadastro prévio: "paguei R$ 42,00 em 1 kg e usei 60 g". Converte
-  unidades (kg/g, L/ml), divide pelo rendimento e mostra preço, lucro por unidade e lucro
-  da receita inteira. Um toque salva tudo como produto.
+- **Cálculo como tela inicial** — modelos prontos (brigadeiro, bolo de pote, brownie, bolo de
+  festa) ou do zero. O app sugere a embalagem comum de cada ingrediente e lembra os preços já
+  usados; dá para dizer "usei tudo", "metade" ou medir em xícara e colher.
+- **Trabalho e gastos miúdos com um toque** — tempo de preparo e uma estimativa editável para
+  gás, luz, plástico e etiqueta, sempre visíveis na conta.
+- **Preço novo, doces avisados** — quando um ingrediente sobe, o app lista os doces afetados e
+  oferece um preço atualizado.
 - **Simulador de preço** — lucro sobre o custo (markup) ou margem na venda, com tabela
   comparativa de porcentagens, taxa de venda e alerta de preço abaixo do ponto de equilíbrio.
 - **Ingredientes, receitas e produtos** — histórico de preços, perda, sub-receitas (com
