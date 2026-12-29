@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Plus,
   Search,
@@ -30,10 +30,14 @@ import {
   type RecipeDTO,
   type SalesFeeDTO,
 } from '../services/api';
+import { RepriceNotice } from '../components/RepriceNotice';
+import { calculatorRecipe } from '../utils/doces';
 import {
   centsToInputValue,
   formatCents,
   formatDateBR,
+  numberToInput,
+  parseDecimalBR,
   parseReaisInput,
 } from '../utils/format';
 
@@ -98,6 +102,7 @@ const INITIAL_QUICK_ING: QuickIngredientState = {
 
 export function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [products, setProducts] = useState<ProductDTO[]>([]);
   const [recipes, setRecipes] = useState<RecipeDTO[]>([]);
   const [ingredients, setIngredients] = useState<IngredientDTO[]>([]);
@@ -223,6 +228,11 @@ export function ProductsPage() {
   }
 
   function openEditModal(product: ProductDTO) {
+    // Most sweets fit the calculator, which also edits ingredients and quantities
+    if (calculatorRecipe(product, products, recipes)) {
+      navigate(`/?doce=${product.id}`);
+      return;
+    }
     setEditingId(product.id);
     setForm({
       name: product.name,
@@ -235,7 +245,7 @@ export function ProductsPage() {
       components: product.components.map((c) => ({
         component_type: c.component_type,
         target_id: c.component_type === 'recipe' ? (c.recipe_id ?? '') : (c.ingredient_id ?? ''),
-        quantity: String(c.quantity),
+        quantity: numberToInput(c.quantity),
         unit: c.unit,
       })),
     });
@@ -289,7 +299,7 @@ export function ProductsPage() {
 
   async function handleCreateQuickIngredient() {
     setFormError(null);
-    const qty = Number.parseFloat(quickIng.quantity.replace(',', '.'));
+    const qty = parseDecimalBR(quickIng.quantity);
     if (!quickIng.name.trim() || !qty || qty <= 0) {
       setFormError('Informe o nome, preço e quantidade do ingrediente rápido.');
       return;
@@ -356,7 +366,7 @@ export function ProductsPage() {
   }
 
   function computeComponentCost(comp: ComponentLine): number {
-    const qty = Number.parseFloat(comp.quantity.replace(',', '.'));
+    const qty = parseDecimalBR(comp.quantity);
     if (!qty || qty <= 0) return 0;
 
     if (comp.component_type === 'recipe') {
@@ -401,12 +411,12 @@ export function ProductsPage() {
         form.pricingMethod === 'margin'
           ? calculateMarginPriceWithFee(
               totalCostCents,
-              (Number.parseFloat(form.marginPercent.replace(',', '.')) || 0) / 100,
+              (parseDecimalBR(form.marginPercent) || 0) / 100,
               activeFeesPct
             )
           : calculateMarkupPriceWithFee(
               totalCostCents,
-              (Number.parseFloat(form.markupPercent.replace(',', '.')) || 0) / 100,
+              (parseDecimalBR(form.markupPercent) || 0) / 100,
               activeFeesPct
             );
 
@@ -447,8 +457,8 @@ export function ProductsPage() {
 
   const simResult = useMemo(() => {
     const costCents = parseReaisInput(simCostReais);
-    const pct = (Number.parseFloat(simPercent.replace(',', '.')) || 0) / 100;
-    const feePct = (Number.parseFloat(simFeePercent.replace(',', '.')) || 0) / 100;
+    const pct = (parseDecimalBR(simPercent) || 0) / 100;
+    const feePct = (parseDecimalBR(simFeePercent) || 0) / 100;
 
     try {
       const breakEven = calculateBreakEvenPrice(costCents, feePct);
@@ -507,7 +517,7 @@ export function ProductsPage() {
   // Quick comparison table: price and profit for common percentages
   const priceTable = useMemo(() => {
     const costCents = parseReaisInput(simCostReais);
-    const feePct = (Number.parseFloat(simFeePercent.replace(',', '.')) || 0) / 100;
+    const feePct = (parseDecimalBR(simFeePercent) || 0) / 100;
     const options = simMethod === 'margin' ? [20, 30, 40, 50, 60] : [30, 50, 80, 100, 150, 200];
     return options.flatMap((pct) => {
       try {
@@ -536,7 +546,7 @@ export function ProductsPage() {
     setFormError(null);
 
     if (!form.name.trim()) {
-      setFormError('Informe o nome do produto.');
+      setFormError('Dê um nome.');
       return;
     }
     if (formLivePreview.error) {
@@ -549,7 +559,7 @@ export function ProductsPage() {
         component_type: c.component_type,
         recipe_id: c.component_type === 'recipe' ? c.target_id : undefined,
         ingredient_id: c.component_type !== 'recipe' ? c.target_id : undefined,
-        quantity: Number.parseFloat(c.quantity.replace(',', '.')),
+        quantity: parseDecimalBR(c.quantity),
         unit: c.unit,
       }))
       .filter((c) => c.quantity > 0 && (c.recipe_id || c.ingredient_id));
@@ -558,8 +568,8 @@ export function ProductsPage() {
       name: form.name.trim(),
       category: form.category.trim() || undefined,
       pricing_method: form.pricingMethod,
-      markup_percentage: (Number.parseFloat(form.markupPercent.replace(',', '.')) || 0) / 100,
-      margin_percentage: (Number.parseFloat(form.marginPercent.replace(',', '.')) || 0) / 100,
+      markup_percentage: (parseDecimalBR(form.markupPercent) || 0) / 100,
+      margin_percentage: (parseDecimalBR(form.marginPercent) || 0) / 100,
       sale_price_cents: form.customSalePriceReais.trim()
         ? parseReaisInput(form.customSalePriceReais)
         : undefined,
@@ -586,7 +596,7 @@ export function ProductsPage() {
     if (!selectedProduct || simResult.error) return;
     try {
       setApplyingSim(true);
-      const pct = (Number.parseFloat(simPercent.replace(',', '.')) || 0) / 100;
+      const pct = (parseDecimalBR(simPercent) || 0) / 100;
       await api.updateProduct(selectedProduct.id, {
         pricing_method: simMethod,
         markup_percentage: simMethod === 'markup' ? pct : undefined,
@@ -604,7 +614,7 @@ export function ProductsPage() {
   }
 
   async function handleDelete(product: ProductDTO) {
-    if (!window.confirm(`Deseja excluir o produto "${product.name}"?`)) return;
+    if (!window.confirm(`Deseja excluir o doce "${product.name}"?`)) return;
     try {
       await api.deleteProduct(product.id);
       await loadAll(false);
@@ -639,7 +649,7 @@ export function ProductsPage() {
   const sliderMax = simMethod === 'margin' ? 85 : 250;
   const sliderNumeric = Math.min(
     sliderMax,
-    Math.max(0, Number.parseFloat(simPercent.replace(',', '.')) || 0)
+    Math.max(0, parseDecimalBR(simPercent) || 0)
   );
 
   const formPercentValue =
@@ -647,7 +657,7 @@ export function ProductsPage() {
   const formSliderMax = form.pricingMethod === 'margin' ? 85 : 250;
   const formSliderNum = Math.min(
     formSliderMax,
-    Math.max(0, Number.parseFloat(formPercentValue.replace(',', '.')) || 0)
+    Math.max(0, parseDecimalBR(formPercentValue) || 0)
   );
 
   return (
@@ -655,15 +665,20 @@ export function ProductsPage() {
       {/* Page Header */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-cocoa">Produtos e precificação</h1>
+          <h1 className="text-2xl font-semibold text-cocoa">Meus doces</h1>
           <p className="text-sm text-cocoa-secondary mt-0.5">
-            Custos, margem e preço de venda de cada produto.
+            Quanto custa, por quanto vender e quanto você ganha.
           </p>
         </div>
-        <button type="button" onClick={openCreateModal} className="btn-primary self-start sm:self-auto">
-          <Plus size={15} />
-          <span>Novo produto</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={openCreateModal} className="btn-secondary">
+            Montar kit ou caixa
+          </button>
+          <Link to="/?novo=1" className="btn-primary">
+            <Plus size={15} />
+            <span>Calcular novo doce</span>
+          </Link>
+        </div>
       </header>
 
       {error && (
@@ -671,6 +686,8 @@ export function ProductsPage() {
           {error}
         </div>
       )}
+
+      <RepriceNotice products={products} onChanged={() => loadAll(true)} />
 
       {/* 2-Column Layout: Catalog Left + Sticky Simulator Right */}
       <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_minmax(340px,1fr)] gap-7 items-start">
@@ -686,32 +703,33 @@ export function ProductsPage() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar produto..."
+                placeholder="Buscar doce..."
                 className="input-editorial pl-9 text-sm"
               />
             </div>
             <span className="text-xs text-cocoa-subtle">
-              {products.length} {products.length === 1 ? 'produto' : 'produtos'}
+              {products.length} {products.length === 1 ? 'doce' : 'doces'}
             </span>
           </div>
 
           {loading ? (
             <div className="editorial-card p-10 text-center text-cocoa-secondary text-sm">
-              Carregando produtos...
+              Carregando seus doces...
             </div>
           ) : filtered.length === 0 ? (
             <div className="editorial-card py-12 px-6 text-center space-y-3">
               <Tag size={26} className="mx-auto text-copper/80" strokeWidth={1.6} />
-              <h3 className="text-base font-semibold text-cocoa">Nenhum produto cadastrado</h3>
-              <p className="text-xs text-cocoa-secondary max-w-sm mx-auto">
-                Clique em <strong>Novo produto</strong> para montar o custo (ingredientes,
-                embalagem ou receita), escolher sua porcentagem de lucro e ver o preço ideal na
-                hora.
-              </p>
-              <button type="button" onClick={openCreateModal} className="btn-primary mt-1">
-                <Plus size={14} />
-                <span>Criar primeiro produto</span>
-              </button>
+              <h3 className="text-base font-semibold text-cocoa">{products.length === 0 ? 'Nenhum doce salvo ainda' : 'Nenhum doce com esse nome'}</h3>
+              {products.length === 0 && (
+                <>
+                  <p className="text-xs text-cocoa-secondary max-w-sm mx-auto">
+                    Calcule um preço e toque em salvar. O doce aparece aqui.
+                  </p>
+                  <Link to="/" className="btn-primary mt-1">
+                    Calcular meu primeiro doce
+                  </Link>
+                </>
+              )}
             </div>
           ) : (
             <div className="space-y-3">
@@ -743,11 +761,11 @@ export function ProductsPage() {
                         <div className="mt-1.5">
                           {p.is_below_break_even ? (
                             <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-alert-soft text-alert border border-alert-border">
-                              <AlertTriangle size={11} /> Abaixo do preço mínimo
+                              <AlertTriangle size={11} /> Dá prejuízo
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-sage-soft text-sage">
-                              <Check size={11} /> Lucrativo
+                              <Check size={11} /> Dá lucro
                             </span>
                           )}
                         </div>
@@ -760,7 +778,7 @@ export function ProductsPage() {
                         <button
                           type="button"
                           onClick={() => openHistory(product)}
-                          title="Histórico e snapshots"
+                          title="Histórico de preços"
                           className="p-2 rounded-md text-cocoa-secondary hover:bg-linen-secondary hover:text-cocoa"
                         >
                           <History size={14} />
@@ -768,7 +786,7 @@ export function ProductsPage() {
                         <button
                           type="button"
                           onClick={() => openEditModal(product)}
-                          title="Editar produto"
+                          title="Editar doce"
                           className="p-2 rounded-md text-cocoa-secondary hover:bg-copper-soft hover:text-copper"
                         >
                           <Pencil size={14} />
@@ -776,7 +794,7 @@ export function ProductsPage() {
                         <button
                           type="button"
                           onClick={() => handleDelete(product)}
-                          title="Excluir produto"
+                          title="Excluir doce"
                           className="p-2 rounded-md text-cocoa-secondary hover:bg-alert-soft hover:text-alert"
                         >
                           <Trash2 size={14} />
@@ -786,19 +804,19 @@ export function ProductsPage() {
 
                     <div className="grid grid-cols-3 gap-3 pt-3 border-t border-linen-border">
                       <div>
-                        <p className="text-[11px] text-cocoa-subtle">Custo total</p>
+                        <p className="text-[11px] text-cocoa-subtle">Custo</p>
                         <p className="text-sm font-medium text-cocoa mt-0.5">
                           {formatCents(product.cost_summary.total_cost_cents)}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[11px] text-cocoa-subtle">Preço de venda</p>
+                        <p className="text-[11px] text-cocoa-subtle">Você vende por</p>
                         <p className="text-sm font-semibold text-copper mt-0.5">
                           {formatCents(p.effective_sale_price_cents)}
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="text-[11px] text-cocoa-subtle">Lucro líquido</p>
+                        <p className="text-[11px] text-cocoa-subtle">Você ganha</p>
                         <p
                           className={`text-sm font-semibold mt-0.5 ${
                             p.is_below_break_even ? 'text-alert' : 'text-sage'
@@ -819,7 +837,7 @@ export function ProductsPage() {
                         />
                       </div>
                       <span className="text-[11px] text-cocoa-secondary w-20 text-right">
-                        margem {p.profit_margin_percent.toFixed(1).replace('.', ',')}%
+                        sobra {p.profit_margin_percent.toFixed(1).replace('.', ',')}%
                       </span>
                     </div>
                   </article>
@@ -832,18 +850,18 @@ export function ProductsPage() {
         {/* Right: Sticky Quick Pricing Simulator */}
         <aside className="editorial-card p-5 space-y-5 lg:sticky lg:top-20">
           <div className="space-y-0.5">
-            <h2 className="text-base font-semibold text-cocoa">Simulador rápido</h2>
+            <h2 className="text-base font-semibold text-cocoa">Testar outro preço</h2>
             <p className="text-xs text-cocoa-secondary">
               {selectedProduct
-                ? `Ajustando preço de: ${selectedProduct.name}`
-                : 'Simule rapidamente custo, lucro e taxas.'}
+                ? selectedProduct.name
+                : 'Veja o lucro com qualquer custo e preço.'}
             </p>
           </div>
 
           {selectedProduct && selectedProduct.components.length > 0 && (
             <details className="rounded-md border border-linen-border bg-white" open>
               <summary className="px-3 py-2 text-xs font-medium text-cocoa cursor-pointer flex justify-between">
-                <span>O que vai neste produto</span>
+                <span>O que vai neste doce</span>
                 <span>{formatCents(selectedProduct.cost_summary.total_cost_cents)}</span>
               </summary>
               <ul className="px-3 pb-2 space-y-1">
@@ -852,7 +870,7 @@ export function ProductsPage() {
                     <span className="truncate">
                       {comp.name}{' '}
                       <span className="text-cocoa-subtle">
-                        · {String(comp.quantity).replace('.', ',')} {comp.unit}
+                        · {numberToInput(comp.quantity)} {comp.unit}
                       </span>
                     </span>
                     <span className="tabular-nums shrink-0">{formatCents(comp.cost_cents)}</span>
@@ -862,26 +880,29 @@ export function ProductsPage() {
             </details>
           )}
 
-          <div className="segmented-track w-full grid grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setSimMethod('markup')}
-              className={`segmented-item text-center ${
-                simMethod === 'markup' ? 'segmented-item-active' : ''
-              }`}
-            >
-              Lucro sobre custo
-            </button>
-            <button
-              type="button"
-              onClick={() => setSimMethod('margin')}
-              className={`segmented-item text-center ${
-                simMethod === 'margin' ? 'segmented-item-active' : ''
-              }`}
-            >
-              Margem na venda
-            </button>
-          </div>
+          <details className="text-xs text-cocoa-secondary">
+            <summary className="cursor-pointer py-1">Mudar o jeito de calcular o lucro</summary>
+            <div className="segmented-track w-full mt-2 grid grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setSimMethod('markup')}
+                className={`segmented-item text-center ${
+                  simMethod === 'markup' ? 'segmented-item-active' : ''
+                }`}
+              >
+                Em cima do custo
+              </button>
+              <button
+                type="button"
+                onClick={() => setSimMethod('margin')}
+                className={`segmented-item text-center ${
+                  simMethod === 'margin' ? 'segmented-item-active' : ''
+                }`}
+              >
+                Dentro do preço
+              </button>
+            </div>
+          </details>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs">
@@ -999,13 +1020,13 @@ export function ProductsPage() {
 
               <div className="space-y-2 pt-3 border-t border-linen-border text-xs">
                 <div className="flex justify-between">
-                  <span className="text-cocoa-secondary">Preço mínimo (equilíbrio)</span>
+                  <span className="text-cocoa-secondary">Preço mínimo, sem lucro</span>
                   <strong className="text-cocoa font-medium">
                     {formatCents(simResult.breakEven)}
                   </strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-cocoa-secondary">Lucro líquido</span>
+                  <span className="text-cocoa-secondary">Você ganha</span>
                   <strong
                     className={
                       simResult.profitCents > 0
@@ -1017,9 +1038,9 @@ export function ProductsPage() {
                   </strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-cocoa-secondary">Margem real</span>
+                  <span className="text-cocoa-secondary">Sobra do preço</span>
                   <strong className="text-cocoa font-medium">
-                    {String(simResult.profitMargin).replace('.', ',')}% do preço
+                    {String(simResult.profitMargin).replace('.', ',')}%
                   </strong>
                 </div>
               </div>
@@ -1071,12 +1092,12 @@ export function ProductsPage() {
               {appliedNotice ? (
                 <>
                   <Check size={15} />
-                  <span>Preço salvo no produto!</span>
+                  <span>Preço salvo!</span>
                 </>
               ) : applyingSim ? (
                 <span>Salvando...</span>
               ) : (
-                <span>Aplicar este preço ao produto</span>
+                <span>Usar este preço</span>
               )}
             </button>
           )}
@@ -1090,10 +1111,10 @@ export function ProductsPage() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-xl font-semibold text-cocoa">
-                  {editingId ? 'Editar produto e preço' : 'Novo produto e precificação'}
+                  {editingId ? 'Editar doce' : 'Montar kit ou caixa'}
                 </h3>
                 <p className="text-xs text-cocoa-secondary mt-0.5">
-                  Informe o que vai no produto, escolha seu lucro e veja o preço ideal na hora.
+                  Junte receitas, ingredientes e embalagens que você já salvou.
                 </p>
               </div>
               <button
@@ -1114,18 +1135,18 @@ export function ProductsPage() {
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* PASSO 1 */}
               <section className="bg-white border border-linen-border rounded-lg p-4 space-y-3">
-                <p className="text-xs font-semibold text-cocoa">1. Informações do produto</p>
+                <p className="text-xs font-semibold text-cocoa">1. O que é</p>
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
                     <label className="block text-xs font-medium text-cocoa-secondary mb-1">
-                      Nome do produto *
+                      Nome *
                     </label>
                     <input
                       type="text"
                       required
                       value={form.name}
                       onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      placeholder="Ex: Caixa com 6 Brigadeiros"
+                      placeholder="Ex.: caixa com 6 brigadeiros"
                       className="input-editorial"
                     />
                   </div>
@@ -1153,7 +1174,7 @@ export function ProductsPage() {
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div>
                     <p className="text-xs font-semibold text-cocoa">
-                      2. Quanto custa fazer este produto?
+                      2. O que vai dentro
                     </p>
                     <p className="text-[11px] text-cocoa-subtle">
                       Adicione ingredientes, embalagens ou receitas prontas.
@@ -1193,7 +1214,7 @@ export function ProductsPage() {
                     onClick={() => setShowQuickIng((v) => !v)}
                     className="text-xs font-medium text-copper hover:underline px-2 py-1"
                   >
-                    {showQuickIng ? 'Fechar cadastro rápido' : '+ Cadastrar novo insumo aqui'}
+                    {showQuickIng ? 'Fechar cadastro rápido' : '+ Ingrediente que ainda não salvei'}
                   </button>
                 </div>
 
@@ -1201,7 +1222,7 @@ export function ProductsPage() {
                 {showQuickIng && (
                   <div className="bg-linen border border-copper/40 rounded-md p-3.5 space-y-3">
                     <p className="text-xs font-medium text-cocoa">
-                      Cadastro rápido de ingrediente / embalagem
+                      Novo ingrediente ou embalagem
                     </p>
                     <div className="grid grid-cols-2 gap-2.5">
                       <input
@@ -1291,7 +1312,7 @@ export function ProductsPage() {
                         onClick={handleCreateQuickIngredient}
                         className="btn-primary h-8 text-xs"
                       >
-                        {savingQuickIng ? 'Salvando...' : 'Salvar e adicionar ao produto'}
+                        {savingQuickIng ? 'Salvando...' : 'Salvar e adicionar'}
                       </button>
                     </div>
                   </div>
@@ -1362,7 +1383,7 @@ export function ProductsPage() {
               <section className="bg-white border border-linen-border rounded-lg p-4 space-y-4">
                 <div>
                   <p className="text-xs font-semibold text-cocoa">
-                    3. Escolha sua porcentagem de lucro e preço final
+                    3. Seu lucro e preço
                   </p>
                   <p className="text-[11px] text-cocoa-subtle">
                     {activeFeesPct > 0
@@ -1371,26 +1392,29 @@ export function ProductsPage() {
                   </p>
                 </div>
 
-                <div className="segmented-track w-full grid grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => setForm({ ...form, pricingMethod: 'markup' })}
-                    className={`segmented-item text-center ${
-                      form.pricingMethod === 'markup' ? 'segmented-item-active' : ''
-                    }`}
-                  >
-                    Lucro sobre custo (Markup)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setForm({ ...form, pricingMethod: 'margin' })}
-                    className={`segmented-item text-center ${
-                      form.pricingMethod === 'margin' ? 'segmented-item-active' : ''
-                    }`}
-                  >
-                    Margem no preço final
-                  </button>
-                </div>
+                <details className="text-xs text-cocoa-secondary">
+                  <summary className="cursor-pointer py-1">Mudar o jeito de calcular o lucro</summary>
+                  <div className="segmented-track w-full mt-2 grid grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, pricingMethod: 'markup' })}
+                      className={`segmented-item text-center ${
+                        form.pricingMethod === 'markup' ? 'segmented-item-active' : ''
+                      }`}
+                    >
+                      Em cima do custo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, pricingMethod: 'margin' })}
+                      className={`segmented-item text-center ${
+                        form.pricingMethod === 'margin' ? 'segmented-item-active' : ''
+                      }`}
+                    >
+                      Dentro do preço
+                    </button>
+                  </div>
+                </details>
 
                 {/* Slider + Presets */}
                 <div className="space-y-2.5">
@@ -1485,7 +1509,7 @@ export function ProductsPage() {
                           </p>
                         </div>
                         <div>
-                          <p className="text-[11px] text-cocoa-subtle">Seu lucro líquido</p>
+                          <p className="text-[11px] text-cocoa-subtle">Você ganha</p>
                           <p
                             className={`text-lg font-semibold mt-0.5 ${
                               formLivePreview.profitCents > 0 ? 'text-sage' : 'text-alert'
@@ -1529,7 +1553,7 @@ export function ProductsPage() {
                   Cancelar
                 </button>
                 <button type="submit" disabled={saving} className="btn-primary flex-1 h-10">
-                  {saving ? 'Salvando...' : editingId ? 'Salvar produto' : 'Salvar produto'}
+                  {saving ? 'Salvando...' : editingId ? 'Salvar mudanças' : 'Salvar'}
                 </button>
               </div>
             </form>

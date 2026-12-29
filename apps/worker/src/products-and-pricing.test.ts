@@ -135,6 +135,25 @@ describe('Módulos de Produtos e Precificação - Integração', () => {
     expect(historyRes.data.data.cost_snapshots.length).toBe(2);
   });
 
+  it('Deve guardar o custo do último preço definido e atualizá-lo ao confirmar', async () => {
+    const before = await request(`/api/products/${productId}`);
+    const oldCost = before.data.data.cost_summary.total_cost_cents;
+    expect(before.data.data.last_priced_cost_cents).toBe(oldCost);
+
+    await request(`/api/ingredients/${caixaId}`, {
+      method: 'PUT',
+      body: { purchase_price_cents: 100000 },
+    });
+    const after = await request(`/api/products/${productId}`);
+    const newCost = after.data.data.cost_summary.total_cost_cents;
+    expect(newCost).toBeGreaterThan(oldCost);
+    expect(after.data.data.last_priced_cost_cents).toBe(oldCost);
+
+    await request(`/api/products/${productId}/snapshot`, { method: 'POST' });
+    const confirmed = await request(`/api/products/${productId}`);
+    expect(confirmed.data.data.last_priced_cost_cents).toBe(newCost);
+  });
+
   it('Deve calcular simulação de precificação e bloquear combinação inválida de taxa + margem', async () => {
     const okRes = await request('/api/pricing/calculate', {
       method: 'POST',

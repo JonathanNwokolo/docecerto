@@ -274,8 +274,8 @@ backup.post('/restore', async (c) => {
       .prepare(
         `INSERT INTO recipes (
           id, user_id, name, category, description, yield_amount, yield_unit,
-          prep_time_minutes, labor_hours, notes, created_at, updated_at, deleted_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          prep_time_minutes, labor_hours, misc_percentage, notes, created_at, updated_at, deleted_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         row.id,
@@ -287,6 +287,7 @@ backup.post('/restore', async (c) => {
         row.yield_unit,
         row.prep_time_minutes ?? null,
         row.labor_hours ?? null,
+        row.misc_percentage ?? 0,
         row.notes ?? null,
         row.created_at ?? new Date().toISOString(),
         row.updated_at ?? new Date().toISOString(),

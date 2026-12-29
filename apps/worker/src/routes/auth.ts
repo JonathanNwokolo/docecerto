@@ -131,7 +131,7 @@ const register = async (c: Context<{ Bindings: Env; Variables: AppVariables }>) 
 
     await c.env.DB.prepare(
       `INSERT OR IGNORE INTO pricing_settings (id, user_id, hourly_rate_cents, monthly_fixed_costs_cents, productive_hours_monthly, default_markup, default_margin, updated_at)
-       VALUES (?, ?, 2500, 50000, 160, 0.5, 0.3, ?)`
+       VALUES (?, ?, 0, 0, 160, 1, 0.3, ?)`
     )
       .bind(crypto.randomUUID(), userId, now)
       .run();

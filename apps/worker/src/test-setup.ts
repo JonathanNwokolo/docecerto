@@ -2,8 +2,13 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const migrationPath = path.resolve(__dirname, '../../../migrations/0001_initial_schema.sql');
-const migrationSQL = fs.readFileSync(migrationPath, 'utf-8');
+const migrationsDir = path.resolve(__dirname, '../../../migrations');
+const migrationSQL = fs
+  .readdirSync(migrationsDir)
+  .filter((f) => f.endsWith('.sql'))
+  .sort()
+  .map((f) => fs.readFileSync(path.join(migrationsDir, f), 'utf-8'))
+  .join('\n');
 
 export const DEV_USER_ID = '00000000-0000-0000-0000-000000000001';
 

@@ -256,6 +256,21 @@ export function calculateFixedCostPerHour(
 }
 
 /**
+ * Small expenses (gas, power, plastic, labels) estimated as a share of the ingredients cost
+ * @param ingredientsCents - Ingredients cost in centavos
+ * @param miscPercentage - Share as decimal (0.1 = 10%)
+ */
+export function calculateMiscCost(ingredientsCents: number, miscPercentage: number): number {
+  if (ingredientsCents < 0) {
+    throw new Error('Custo não pode ser negativo');
+  }
+  if (miscPercentage < 0 || miscPercentage > 1) {
+    throw new Error('Gastos miúdos devem estar entre 0% e 100%');
+  }
+  return new Decimal(ingredientsCents).mul(miscPercentage).round().toNumber();
+}
+
+/**
  * Unit conversion factors
  */
 export const CONVERSION_FACTORS: Record<string, Record<string, number>> = {

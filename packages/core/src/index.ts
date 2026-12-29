@@ -10,6 +10,7 @@ export {
   calculateBreakEvenPrice,
   calculateProfitMetrics,
   calculateLaborCost,
+  calculateMiscCost,
   calculateFixedCostPerHour,
   convertUnit,
   areUnitsCompatible,

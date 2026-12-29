@@ -52,6 +52,8 @@ export const recipeSchema = z.object({
   yield_unit: z.string().min(1).max(50),
   prep_time_minutes: z.number().int().min(0).optional(),
   labor_hours: z.number().min(0).optional(),
+  /** Gás, luz, plástico, etiqueta: fração do custo dos ingredientes */
+  misc_percentage: z.number().min(0).max(1).optional(),
   notes: z.string().max(2000).optional(),
   created_at: z.string().datetime(),
   updated_at: z.string().datetime(),
@@ -81,6 +83,8 @@ export const createRecipeSchema = z.object({
   yield_unit: z.string().min(1).max(50),
   prep_time_minutes: z.number().int().min(0).optional(),
   labor_hours: z.number().min(0).optional(),
+  /** Gás, luz, plástico, etiqueta: fração do custo dos ingredientes */
+  misc_percentage: z.number().min(0).max(1).optional(),
   notes: z.string().max(2000).optional(),
   ingredients: z.array(recipeIngredientInputSchema).optional(),
   components: z.array(recipeComponentInputSchema).optional(),

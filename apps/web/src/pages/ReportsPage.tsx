@@ -53,7 +53,7 @@ export function ReportsPage() {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      setBackupNotice('Backup JSON exportado com sucesso!');
+      setBackupNotice('Cópia de segurança baixada.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao exportar backup');
     } finally {
@@ -101,7 +101,7 @@ export function ReportsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-cocoa">Relatórios e backup</h1>
           <p className="text-sm text-cocoa-secondary mt-0.5">
-            Rentabilidade por produto, histórico de insumos e cópia de segurança em JSON.
+            Quanto cada doce rende, preços dos ingredientes e cópia de segurança.
           </p>
         </div>
         <button
@@ -111,7 +111,7 @@ export function ReportsPage() {
           className="btn-secondary self-start sm:self-auto"
         >
           <Download size={14} />
-          <span>{exporting ? 'Exportando...' : 'Exportar backup'}</span>
+          <span>{exporting ? 'Exportando...' : 'Baixar cópia'}</span>
         </button>
       </header>
 
@@ -138,7 +138,7 @@ export function ReportsPage() {
             {/* 3-Column Metrics Band */}
             <section className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-linen-border border-y border-linen-border py-2">
               <div className="py-4 sm:py-5 sm:pr-6 space-y-2">
-                <p className="text-xs text-cocoa-secondary">Margem média do catálogo</p>
+                <p className="text-xs text-cocoa-secondary">Quanto sobra de cada venda, em média</p>
                 <strong className="font-editorial text-[34px] font-normal leading-none text-sage block">
                   {summary.pricing_overview.average_margin_percent.toFixed(1).replace('.', ',')}%
                 </strong>
@@ -156,7 +156,7 @@ export function ReportsPage() {
               </div>
 
               <div className="py-4 sm:py-5 sm:pl-6 space-y-2">
-                <p className="text-xs text-cocoa-secondary">Produtos em alerta</p>
+                <p className="text-xs text-cocoa-secondary">Doces dando prejuízo</p>
                 <strong
                   className={`font-editorial text-[34px] font-normal leading-none block ${
                     summary.pricing_overview.products_below_break_even > 0
@@ -169,12 +169,12 @@ export function ReportsPage() {
                 <p className="text-[11px] text-cocoa-subtle flex items-center gap-1">
                   {summary.pricing_overview.products_below_break_even > 0 ? (
                     <>
-                      <AlertTriangle size={12} className="text-alert" /> Abaixo do ponto de
-                      equilíbrio
+                      <AlertTriangle size={12} className="text-alert" /> O preço não cobre o
+                      custo
                     </>
                   ) : (
                     <>
-                      <Check size={12} className="text-sage" /> Todos os preços saudáveis
+                      <Check size={12} className="text-sage" /> Todos os preços cobrem o custo
                     </>
                   )}
                 </p>
@@ -184,15 +184,15 @@ export function ReportsPage() {
             {/* Ranked Profitability Table */}
             <section className="space-y-4">
               <div>
-                <h2 className="text-base font-semibold text-cocoa">Ranking de produtos por lucro</h2>
+                <h2 className="text-base font-semibold text-cocoa">Doces que mais dão lucro</h2>
                 <p className="text-xs text-cocoa-subtle mt-0.5">
-                  Ranking completo dos seus produtos ordenado pelo lucro líquido estimado.
+                  Do maior para o menor lucro por venda.
                 </p>
               </div>
 
               {summary.products_ranking.length === 0 ? (
                 <div className="editorial-card p-8 text-center text-xs text-cocoa-secondary">
-                  Cadastre produtos para visualizar o ranking de rentabilidade.
+                  Salve um doce para ver quanto ele rende.
                 </div>
               ) : (
                 <div className="border-t border-linen-border overflow-x-auto">
@@ -203,8 +203,8 @@ export function ReportsPage() {
                         <th className="py-3 px-3 font-semibold">Produto</th>
                         <th className="py-3 px-3 font-semibold text-right">Custo</th>
                         <th className="py-3 px-3 font-semibold text-right">Venda</th>
-                        <th className="py-3 px-3 font-semibold text-right">Lucro líquido</th>
-                        <th className="py-3 pl-3 font-semibold text-right">Margem real</th>
+                        <th className="py-3 px-3 font-semibold text-right">Lucro</th>
+                        <th className="py-3 pl-3 font-semibold text-right">Sobra do preço</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-linen-border text-sm">
@@ -264,7 +264,7 @@ export function ReportsPage() {
               <div className="space-y-4">
                 <div>
                   <h2 className="text-base font-semibold text-cocoa">
-                    Últimos preços dos insumos
+                    Últimos preços dos ingredientes
                   </h2>
                   <p className="text-xs text-cocoa-subtle mt-0.5">
                     Últimos preços registrados nos seus ingredientes.
@@ -302,7 +302,7 @@ export function ReportsPage() {
               <div className="editorial-card p-6 space-y-4">
                 <div className="flex items-center gap-2 text-cocoa">
                   <ShieldCheck size={17} className="text-sage" />
-                  <h2 className="text-base font-semibold text-cocoa">Backup e restauração (JSON)</h2>
+                  <h2 className="text-base font-semibold text-cocoa">Cópia de segurança</h2>
                 </div>
                 <p className="text-xs text-cocoa-secondary leading-relaxed">
                   Exporte uma cópia completa dos seus ingredientes, receitas, produtos, taxas e
@@ -317,7 +317,7 @@ export function ReportsPage() {
                     className="btn-primary"
                   >
                     <Download size={14} />
-                    <span>{exporting ? 'Exportando...' : 'Exportar JSON'}</span>
+                    <span>{exporting ? 'Exportando...' : 'Baixar cópia'}</span>
                   </button>
 
                   <button
@@ -327,7 +327,7 @@ export function ReportsPage() {
                     className="btn-secondary"
                   >
                     <Upload size={14} />
-                    <span>{restoring ? 'Restaurando...' : 'Restaurar JSON'}</span>
+                    <span>{restoring ? 'Restaurando...' : 'Restaurar cópia'}</span>
                   </button>
                   <input
                     ref={fileInputRef}

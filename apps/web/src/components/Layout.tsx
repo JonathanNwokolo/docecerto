@@ -7,7 +7,10 @@ import {
   SlidersHorizontal,
   LogOut,
   Calculator,
+  Menu,
+  X,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { SweetDoodles } from './SweetDoodles';
 
@@ -17,20 +20,25 @@ interface LayoutProps {
 }
 
 const navItems = [
-  { to: '/', label: 'Início', mobileLabel: 'Início', icon: LayoutGrid, end: true },
-  { to: '/calculo', label: 'Cálculo rápido', mobileLabel: 'Calcular', icon: Calculator, end: false },
-  { to: '/ingredientes', label: 'Ingredientes', mobileLabel: 'Insumos', icon: Wheat, end: false },
-  { to: '/receitas', label: 'Receitas', mobileLabel: 'Receitas', icon: BookOpen, end: false },
-  { to: '/produtos', label: 'Produtos', mobileLabel: 'Produtos', icon: Tag, end: false },
-  { to: '/relatorios', label: 'Relatórios', mobileLabel: 'Relatórios', icon: BarChart3, end: false },
+  { to: '/', label: 'Calcular', icon: Calculator, end: true },
+  { to: '/produtos', label: 'Meus doces', icon: Tag, end: false },
+  { to: '/ingredientes', label: 'Meus ingredientes', icon: Wheat, end: false },
+];
+
+/** Useful, but not needed to find a price: kept out of the main menu */
+const moreItems = [
+  { to: '/resumo', label: 'Resumo', icon: LayoutGrid },
+  { to: '/receitas', label: 'Receitas', icon: BookOpen },
+  { to: '/relatorios', label: 'Relatórios e backup', icon: BarChart3 },
+  { to: '/custos', label: 'Custos e taxas', icon: SlidersHorizontal },
 ];
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/': 'Início',
-  '/calculo': 'Cálculo rápido',
-  '/ingredientes': 'Ingredientes',
+  '/': 'Calcular',
+  '/resumo': 'Resumo',
+  '/ingredientes': 'Meus ingredientes',
   '/receitas': 'Receitas',
-  '/produtos': 'Produtos e precificação',
+  '/produtos': 'Meus doces',
   '/relatorios': 'Relatórios e backup',
   '/custos': 'Custos e taxas',
 };
@@ -39,7 +47,10 @@ export function Layout({ userName, onLogout }: LayoutProps) {
   const location = useLocation();
   const displayName = userName?.trim() || 'Minha conta';
   const initial = displayName.charAt(0).toUpperCase();
-  const currentTitle = ROUTE_TITLES[location.pathname] ?? 'Início';
+  const currentTitle = ROUTE_TITLES[location.pathname] ?? 'Calcular';
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => setMenuOpen(false), [location.pathname]);
 
   return (
     <div className="min-h-screen bg-linen text-cocoa flex">
@@ -81,19 +92,22 @@ export function Layout({ userName, onLogout }: LayoutProps) {
         </nav>
 
         <div className="p-3 border-t border-white/10 space-y-0.5">
-          <NavLink
-            to="/custos"
-            className={({ isActive }) =>
-              `flex items-center gap-2.5 h-10 px-3 rounded-xl text-[13px] transition-colors ${
-                isActive
-                  ? 'bg-white/10 text-white font-medium ring-1 ring-white/10'
-                  : 'text-linen/65 hover:bg-white/5 hover:text-white'
-              }`
-            }
-          >
-            <SlidersHorizontal size={15} className="text-linen/50 shrink-0" />
-            <span>Custos e taxas</span>
-          </NavLink>
+          {moreItems.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `flex items-center gap-2.5 h-10 px-3 rounded-xl text-[13px] transition-colors ${
+                  isActive
+                    ? 'bg-white/10 text-white font-medium ring-1 ring-white/10'
+                    : 'text-linen/65 hover:bg-white/5 hover:text-white'
+                }`
+              }
+            >
+              <Icon size={15} className="text-linen/50 shrink-0" />
+              <span>{label}</span>
+            </NavLink>
+          ))}
 
           {onLogout && (
             <button
@@ -131,25 +145,59 @@ export function Layout({ userName, onLogout }: LayoutProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            <Link
-              to="/custos"
-              aria-label="Custos e taxas"
-              className="lg:hidden p-2 rounded-full border border-linen-border bg-linen-surface text-cocoa-secondary hover:text-cocoa min-h-[36px] min-w-[36px] flex items-center justify-center"
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-controls="menu-mais"
+              className="lg:hidden h-10 px-3.5 rounded-full border border-linen-border bg-linen-surface text-cocoa-secondary text-xs font-medium inline-flex items-center gap-1.5"
             >
-              <SlidersHorizontal size={16} />
-            </Link>
-            {onLogout && (
-              <button
-                type="button"
-                onClick={onLogout}
-                aria-label="Sair"
-                className="lg:hidden p-2 rounded-full border border-linen-border bg-linen-surface text-cocoa-secondary hover:text-alert min-h-[36px] min-w-[36px] flex items-center justify-center"
-              >
-                <LogOut size={16} />
-              </button>
-            )}
+              {menuOpen ? <X size={16} /> : <Menu size={16} />}
+              Mais
+            </button>
           </div>
         </header>
+
+        {menuOpen && (
+          <>
+            <button
+              type="button"
+              aria-label="Fechar menu"
+              className="lg:hidden fixed inset-0 z-30 bg-cocoa/25"
+              onClick={() => setMenuOpen(false)}
+            />
+            <nav
+              id="menu-mais"
+              aria-label="Mais opções"
+              className="lg:hidden fixed top-[60px] right-3 z-40 w-60 bg-white border border-linen-border rounded-2xl shadow-lift p-1.5"
+            >
+              {moreItems.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 h-11 px-3 rounded-xl text-sm ${
+                      isActive ? 'bg-copper-soft text-copper font-medium' : 'text-cocoa hover:bg-linen'
+                    }`
+                  }
+                >
+                  <Icon size={16} />
+                  {label}
+                </NavLink>
+              ))}
+              {onLogout && (
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="w-full flex items-center gap-3 h-11 px-3 rounded-xl text-sm text-cocoa hover:bg-linen border-t border-linen-border mt-1"
+                >
+                  <LogOut size={16} />
+                  Sair
+                </button>
+              )}
+            </nav>
+          </>
+        )}
 
         <main className="flex-1 w-full max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-24 lg:pb-12">
           <Outlet />
@@ -161,8 +209,8 @@ export function Layout({ userName, onLogout }: LayoutProps) {
         aria-label="Navegação mobile"
         className="lg:hidden fixed bottom-0 left-0 right-0 bg-linen-surface/95 backdrop-blur-md border-t border-linen-border pb-safe z-30 shadow-[0_-8px_24px_-16px_rgba(58,34,25,0.3)]"
       >
-        <div className="grid grid-cols-6">
-          {navItems.map(({ to, mobileLabel, icon: Icon, end }) => (
+        <div className="grid grid-cols-3">
+          {navItems.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -174,7 +222,7 @@ export function Layout({ userName, onLogout }: LayoutProps) {
               }
             >
               <Icon size={18} strokeWidth={1.8} />
-              <span className="text-[10px] leading-none">{mobileLabel}</span>
+              <span className="text-[11px] leading-none">{label}</span>
             </NavLink>
           ))}
         </div>

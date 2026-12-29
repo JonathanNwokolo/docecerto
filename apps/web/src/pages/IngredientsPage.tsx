@@ -6,12 +6,19 @@ import {
   api,
   type IngredientDTO,
   type IngredientPriceHistoryDTO,
+  type ProductDTO,
 } from '../services/api';
+import { NameSuggest } from '../components/NameSuggest';
+import { RepriceNotice } from '../components/RepriceNotice';
+import { findInCatalog, type CatalogItem } from '../utils/catalog';
+import { referenceUnitFor } from '../utils/quickCalc';
 import {
   centsToInputValue,
   formatCents,
   formatDateBR,
   formatUnitCost,
+  numberToInput,
+  parseDecimalBR,
   parseReaisInput,
 } from '../utils/format';
 
@@ -50,7 +57,7 @@ interface FormState {
 
 const INITIAL_FORM: FormState = {
   name: '',
-  category: 'Farinha',
+  category: 'Outros',
   type: 'raw_material',
   priceReais: '',
   purchaseQuantity: '1',
@@ -63,6 +70,7 @@ const INITIAL_FORM: FormState = {
 export function IngredientsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [items, setItems] = useState<IngredientDTO[]>([]);
+  const [products, setProducts] = useState<ProductDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -80,12 +88,18 @@ export function IngredientsPage() {
   const [historyRows, setHistoryRows] = useState<IngredientPriceHistoryDTO[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
+  async function loadProducts() {
+    setProducts(await api.listProducts());
+  }
+
   async function loadIngredients() {
     try {
       setLoading(true);
       setError(null);
       const data = await api.listIngredients();
       setItems(data);
+      // Only feeds the price notice: the list works without it
+      await loadProducts().catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao carregar ingredientes');
     } finally {
@@ -118,7 +132,7 @@ export function IngredientsPage() {
       category: item.category,
       type: item.type,
       priceReais: centsToInputValue(item.purchase_price_cents),
-      purchaseQuantity: String(item.purchase_quantity),
+      purchaseQuantity: numberToInput(item.purchase_quantity),
       purchaseUnit: item.purchase_unit,
       referenceUnit: item.reference_unit,
       lossPercent: String(Math.round(item.loss_percentage * 100)),
@@ -137,11 +151,33 @@ export function IngredientsPage() {
     }));
   }
 
+  /** Fills package, category and type for a known ingredient */
+  function applyCatalog(item: CatalogItem, name = item.name) {
+    setForm((prev) => ({
+      ...prev,
+      name,
+      category: item.category,
+      type: item.type ?? 'raw_material',
+      purchaseQuantity: numberToInput(item.packageQty),
+      purchaseUnit: item.packageUnit,
+      referenceUnit: referenceUnitFor(item.packageUnit),
+    }));
+  }
+
+  function fillFromName() {
+    if (editingId || form.priceReais.trim()) return;
+    const untouched =
+      form.purchaseQuantity === INITIAL_FORM.purchaseQuantity &&
+      form.purchaseUnit === INITIAL_FORM.purchaseUnit;
+    const known = findInCatalog(form.name);
+    if (known && untouched) applyCatalog(known, form.name);
+  }
+
   const previewUnitCost = useMemo(() => {
     try {
       const priceCents = parseReaisInput(form.priceReais);
-      const qty = Number.parseFloat(form.purchaseQuantity.replace(',', '.'));
-      const loss = (Number.parseFloat(form.lossPercent.replace(',', '.')) || 0) / 100;
+      const qty = parseDecimalBR(form.purchaseQuantity);
+      const loss = (parseDecimalBR(form.lossPercent) || 0) / 100;
       if (qty <= 0 || Number.isNaN(qty) || loss < 0 || loss >= 1) return null;
       const converted = convertUnit(qty, form.purchaseUnit, form.referenceUnit);
       const cost = calculateUnitCost(priceCents, converted, loss);
@@ -156,8 +192,8 @@ export function IngredientsPage() {
     setFormError(null);
 
     const priceCents = parseReaisInput(form.priceReais);
-    const qty = Number.parseFloat(form.purchaseQuantity.replace(',', '.'));
-    const loss = (Number.parseFloat(form.lossPercent.replace(',', '.')) || 0) / 100;
+    const qty = parseDecimalBR(form.purchaseQuantity);
+    const loss = (parseDecimalBR(form.lossPercent) || 0) / 100;
 
     if (!form.name.trim()) {
       setFormError('Informe o nome do ingrediente.');
@@ -246,9 +282,9 @@ export function IngredientsPage() {
       {/* Page Header */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-cocoa">Ingredientes</h1>
+          <h1 className="text-2xl font-semibold text-cocoa">Meus ingredientes</h1>
           <p className="text-sm text-cocoa-secondary mt-0.5">
-            Matérias-primas, embalagens e histórico de preços de compra.
+            Mudou o preço no mercado? Atualize aqui e veja quais doces foram afetados.
           </p>
         </div>
         <button type="button" onClick={openCreateModal} className="btn-primary self-start sm:self-auto">
@@ -256,6 +292,8 @@ export function IngredientsPage() {
           <span>Novo ingrediente</span>
         </button>
       </header>
+
+      <RepriceNotice products={products} onChanged={loadProducts} />
 
       {/* Filter Bar */}
       <section className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -277,8 +315,8 @@ export function IngredientsPage() {
           <div className="segmented-track self-start">
             {[
               { value: 'all', label: 'Todos' },
-              { value: 'raw_material', label: 'Matéria-prima' },
-              { value: 'packaging', label: 'Embalagem' },
+              { value: 'raw_material', label: 'Ingredientes' },
+              { value: 'packaging', label: 'Embalagens' },
             ].map((tab) => (
               <button
                 key={tab.value}
@@ -327,7 +365,7 @@ export function IngredientsPage() {
           <h3 className="font-editorial text-xl text-cocoa">Nenhum ingrediente encontrado</h3>
           <p className="text-xs text-cocoa-secondary max-w-sm mx-auto">
             {items.length === 0
-              ? 'Adicione suas matérias-primas e embalagens para o Doce Certo calcular o custo por grama, ml ou unidade.'
+              ? 'Eles aparecem aqui sozinhos quando você salva um doce. Se preferir, cadastre um agora.'
               : 'Tente limpar a busca ou mudar os filtros selecionados.'}
           </p>
         </div>
@@ -356,7 +394,7 @@ export function IngredientsPage() {
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="text-[11px] text-cocoa-subtle">{item.category}</span>
                         <span className="text-[10px] px-2 py-0.5 rounded-full bg-linen-secondary text-cocoa-secondary">
-                          {item.type === 'packaging' ? 'Embalagem' : 'Matéria-prima'}
+                          {item.type === 'packaging' ? 'Embalagem' : 'Ingrediente'}
                         </span>
                       </div>
                     </td>
@@ -408,7 +446,7 @@ export function IngredientsPage() {
             </table>
             <p className="text-[11px] text-cocoa-subtle pt-3">
               {filtered.length}{' '}
-              {filtered.length === 1 ? 'ingrediente no seu ateliê' : 'ingredientes no seu ateliê'}
+              {filtered.length === 1 ? 'ingrediente' : 'ingredientes'}
             </p>
           </div>
 
@@ -473,7 +511,7 @@ export function IngredientsPage() {
           <div className="bg-linen w-full max-w-[520px] h-full overflow-y-auto border-l border-linen-border p-6 sm:p-8 space-y-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="eyebrow">{editingId ? 'Atualizar insumo' : 'Novo cadastro'}</p>
+                <p className="eyebrow">{editingId ? 'Atualizar preço ou embalagem' : 'Novo cadastro'}</p>
                 <h3 className="font-editorial text-2xl text-cocoa mt-1">
                   {editingId ? 'Editar ingrediente' : 'Novo ingrediente'}
                 </h3>
@@ -498,58 +536,18 @@ export function IngredientsPage() {
                 <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
                   Nome do ingrediente *
                 </label>
-                <input
-                  type="text"
+                <NameSuggest
+                  label="Nome do ingrediente"
+                  placeholder="Ex.: leite condensado"
                   required
                   value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Ex: Leite Condensado Moça"
-                  className="input-editorial"
+                  onChange={(name) => setForm((prev) => ({ ...prev, name }))}
+                  onPickCatalog={(item) => applyCatalog(item)}
+                  onCommit={fillFromName}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                    Tipo
-                  </label>
-                  <select
-                    value={form.type}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        type: e.target.value as 'raw_material' | 'packaging',
-                        category:
-                          e.target.value === 'packaging' ? 'Embalagem' : form.category,
-                      })
-                    }
-                    className="input-editorial"
-                  >
-                    <option value="raw_material">Matéria-prima</option>
-                    <option value="packaging">Embalagem</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                    Categoria
-                  </label>
-                  <input
-                    type="text"
-                    list="ingredient-categories"
-                    value={form.category}
-                    onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className="input-editorial"
-                  />
-                  <datalist id="ingredient-categories">
-                    {SUGGESTED_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat} />
-                    ))}
-                  </datalist>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-[1fr_1fr_76px] gap-3 items-end">
                 <div>
                   <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
                     Preço pago (R$) *
@@ -566,7 +564,7 @@ export function IngredientsPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                    Quantidade comprada *
+                    Vem quanto? *
                   </label>
                   <input
                     type="text"
@@ -578,12 +576,9 @@ export function IngredientsPage() {
                     className="input-editorial"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                    Un. compra
+                    Unidade
                   </label>
                   <select
                     value={form.purchaseUnit}
@@ -597,43 +592,14 @@ export function IngredientsPage() {
                     <option value="un">un</option>
                   </select>
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                    Un. de uso
-                  </label>
-                  <select
-                    value={form.referenceUnit}
-                    onChange={(e) => setForm({ ...form, referenceUnit: e.target.value as Unit })}
-                    className="input-editorial"
-                  >
-                    {COMPATIBLE_UNITS[form.purchaseUnit].map((u) => (
-                      <option key={u} value={u}>
-                        {u}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                    Perda (%)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="99"
-                    value={form.lossPercent}
-                    onChange={(e) => setForm({ ...form, lossPercent: e.target.value })}
-                    className="input-editorial"
-                  />
-                </div>
               </div>
 
               {previewUnitCost !== null && (
                 <div className="bg-linen-secondary border border-linen-border rounded-[5px] p-4 flex items-center justify-between">
                   <div>
-                    <p className="eyebrow">Custo de uso estimado</p>
+                    <p className="eyebrow">Quanto custa usar</p>
                     <p className="text-[11px] text-cocoa-secondary mt-0.5">
-                      Já considerando conversão e perda
+                      Conta feita com o que você pagou
                     </p>
                   </div>
                   <strong className="font-editorial text-xl text-copper font-normal">
@@ -642,18 +608,98 @@ export function IngredientsPage() {
                 </div>
               )}
 
-              <div>
-                <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                  Observações (opcional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={form.notes}
-                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  placeholder="Marca, fornecedor..."
-                  className="w-full bg-linen-surface border border-linen-border rounded-[5px] p-3 text-sm focus:outline-none focus:border-copper"
-                />
-              </div>
+              <details className="rounded-xl border border-linen-border bg-white">
+                <summary className="px-4 py-3 text-xs font-medium text-cocoa cursor-pointer">
+                  Mais detalhes (opcional)
+                </summary>
+                <div className="px-4 pb-4 space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
+                        Tipo
+                      </label>
+                      <select
+                        value={form.type}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            type: e.target.value as 'raw_material' | 'packaging',
+                            category:
+                              e.target.value === 'packaging' ? 'Embalagem' : form.category,
+                          })
+                        }
+                        className="input-editorial"
+                      >
+                        <option value="raw_material">Ingrediente</option>
+                        <option value="packaging">Embalagem</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
+                        Categoria
+                      </label>
+                      <input
+                        type="text"
+                        list="ingredient-categories"
+                        value={form.category}
+                        onChange={(e) => setForm({ ...form, category: e.target.value })}
+                        className="input-editorial"
+                      />
+                      <datalist id="ingredient-categories">
+                        {SUGGESTED_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat} />
+                        ))}
+                      </datalist>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
+                        Mostrar custo por
+                      </label>
+                      <select
+                        value={form.referenceUnit}
+                        onChange={(e) => setForm({ ...form, referenceUnit: e.target.value as Unit })}
+                        className="input-editorial"
+                      >
+                        {COMPATIBLE_UNITS[form.purchaseUnit].map((u) => (
+                          <option key={u} value={u}>
+                            {u}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
+                        Quanto se perde (%)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="99"
+                        value={form.lossPercent}
+                        onChange={(e) => setForm({ ...form, lossPercent: e.target.value })}
+                        className="input-editorial"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
+                      Observações (opcional)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={form.notes}
+                      onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                      placeholder="Marca, fornecedor..."
+                      className="w-full bg-linen-surface border border-linen-border rounded-[5px] p-3 text-sm focus:outline-none focus:border-copper"
+                    />
+                  </div>
+                </div>
+              </details>
 
               <div className="flex gap-3 pt-4 border-t border-linen-border">
                 <button
@@ -664,7 +710,7 @@ export function IngredientsPage() {
                   Cancelar
                 </button>
                 <button type="submit" disabled={saving} className="btn-primary flex-1">
-                  {saving ? 'Salvando...' : editingId ? 'Salvar alterações' : 'Cadastrar insumo'}
+                  {saving ? 'Salvando...' : editingId ? 'Salvar alterações' : 'Salvar ingrediente'}
                 </button>
               </div>
             </form>

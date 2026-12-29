@@ -2,6 +2,7 @@ import type { CreateRecipe, UpdateRecipe } from '@doce-certo/contracts';
 import {
   areUnitsCompatible,
   calculateLaborCost,
+  calculateMiscCost,
   calculateUnitCost,
   calculateUsageCost,
   convertUnit,
@@ -19,6 +20,7 @@ export interface RecipeRow {
   yield_unit: string;
   prep_time_minutes: number | null;
   labor_hours: number | null;
+  misc_percentage: number;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -68,6 +70,7 @@ export interface RecipeCostSummary {
   sub_recipes_cost_cents: number;
   labor_cost_cents: number;
   fixed_cost_cents: number;
+  misc_cost_cents: number;
   total_cost_cents: number;
   unit_cost_cents: number;
 }
@@ -131,9 +134,9 @@ export class RecipeRepository {
       .prepare(
         `INSERT INTO recipes (
           id, user_id, name, category, description,
-          yield_amount, yield_unit, prep_time_minutes, labor_hours, notes,
+          yield_amount, yield_unit, prep_time_minutes, labor_hours, misc_percentage, notes,
           created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         id,
@@ -145,6 +148,7 @@ export class RecipeRepository {
         data.yield_unit,
         data.prep_time_minutes ?? null,
         data.labor_hours ?? null,
+        data.misc_percentage ?? 0,
         data.notes ?? null,
         now,
         now
@@ -203,6 +207,10 @@ export class RecipeRepository {
     if (data.labor_hours !== undefined) {
       fields.push('labor_hours = ?');
       values.push(data.labor_hours);
+    }
+    if (data.misc_percentage !== undefined) {
+      fields.push('misc_percentage = ?');
+      values.push(data.misc_percentage);
     }
     if (data.notes !== undefined) {
       fields.push('notes = ?');
@@ -465,8 +473,10 @@ export class RecipeRepository {
     const laborHours = row.labor_hours ?? 0;
     const laborCostCents = calculateLaborCost(settings.hourly_rate_cents, laborHours);
     const fixedCostCents = Math.round(settings.fixed_cost_per_hour_cents * laborHours);
+    // Sub-recipes already carry their own small expenses, so only direct ingredients count here
+    const miscCostCents = calculateMiscCost(ingredientsCostCents, row.misc_percentage ?? 0);
     const totalCostCents =
-      ingredientsCostCents + subRecipesCostCents + laborCostCents + fixedCostCents;
+      ingredientsCostCents + subRecipesCostCents + laborCostCents + fixedCostCents + miscCostCents;
     const unitCostCents = Math.round(totalCostCents / row.yield_amount);
 
     return {
@@ -478,6 +488,7 @@ export class RecipeRepository {
         sub_recipes_cost_cents: subRecipesCostCents,
         labor_cost_cents: laborCostCents,
         fixed_cost_cents: fixedCostCents,
+        misc_cost_cents: miscCostCents,
         total_cost_cents: totalCostCents,
         unit_cost_cents: unitCostCents,
       },
