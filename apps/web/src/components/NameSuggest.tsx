@@ -14,6 +14,8 @@ interface NameSuggestProps {
   onCommit?: () => void;
   placeholder?: string;
   label: string;
+  /** Set when a visible label points to this field */
+  id?: string;
   required?: boolean;
 }
 
@@ -31,6 +33,7 @@ export function NameSuggest({
   onCommit,
   placeholder,
   label,
+  id,
   required,
 }: NameSuggestProps) {
   const listId = useId();
@@ -59,9 +62,10 @@ export function NameSuggest({
   return (
     <div className="relative w-full">
       <input
+        id={id}
         type="text"
         role="combobox"
-        aria-label={label}
+        aria-label={id ? undefined : label}
         aria-expanded={visible}
         aria-controls={listId}
         aria-autocomplete="list"
@@ -115,7 +119,7 @@ export function NameSuggest({
               }`}
             >
               <span className="text-cocoa truncate">{o.item.name}</span>
-              <span className="text-[11px] text-cocoa-secondary shrink-0">
+              <span className="text-xs text-cocoa-secondary shrink-0">
                 {o.kind === 'saved'
                   ? `${formatCents(o.item.purchase_price_cents)} · ${numberToInput(o.item.purchase_quantity)} ${o.item.purchase_unit}`
                   : `${o.item.packLabel} · ${numberToInput(o.item.packageQty)} ${o.item.packageUnit}`}

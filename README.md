@@ -92,7 +92,8 @@ flowchart LR
 - **Validação única com Zod** em `@doce-certo/contracts`, reaproveitada pelos dois lados.
 - **Autenticação própria**: senha com PBKDF2 (Web Crypto) e sessão assinada em cookie
   `HttpOnly` + `Secure`. A API é servida pelo mesmo domínio do front (rewrite da Vercel),
-  então o cookie é first-party e funciona também no Safari/iPhone.
+  então o cookie é first-party e funciona também no Safari/iPhone. Com "Manter conectado", a
+  sessão dura 30 dias a partir do último uso; sem ele, termina ao fechar o navegador.
 - **Isolamento por usuário** em todas as consultas, coberto por teste de integração.
 - **Custo zero de infraestrutura** — tudo roda nos planos gratuitos da Cloudflare e da Vercel.
 

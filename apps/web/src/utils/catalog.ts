@@ -1,3 +1,4 @@
+import type { SweetArtName } from '../components/SweetArt';
 import type { QuickUnit } from './quickCalc';
 
 /**
@@ -89,7 +90,7 @@ export function searchCatalog(query: string): CatalogItem[] {
 
 export interface SweetTemplate {
   id: string;
-  emoji: string;
+  art: SweetArtName;
   name: string;
   yieldUnits: number;
   /** Catalog name and quantity in g, ml or un */
@@ -100,7 +101,7 @@ export interface SweetTemplate {
 export const TEMPLATES: SweetTemplate[] = [
   {
     id: 'brigadeiro',
-    emoji: '🍫',
+    art: 'brigadeiro',
     name: 'Brigadeiro',
     yieldUnits: 25,
     items: [
@@ -113,7 +114,7 @@ export const TEMPLATES: SweetTemplate[] = [
   },
   {
     id: 'bolo-de-pote',
-    emoji: '🍮',
+    art: 'pote',
     name: 'Bolo de pote',
     yieldUnits: 10,
     items: [
@@ -131,7 +132,7 @@ export const TEMPLATES: SweetTemplate[] = [
   },
   {
     id: 'brownie',
-    emoji: '🟫',
+    art: 'brownie',
     name: 'Brownie',
     yieldUnits: 12,
     items: [
@@ -145,7 +146,7 @@ export const TEMPLATES: SweetTemplate[] = [
   },
   {
     id: 'bolo-de-festa',
-    emoji: '🎂',
+    art: 'bolo',
     name: 'Bolo de festa',
     yieldUnits: 1,
     items: [

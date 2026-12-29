@@ -99,7 +99,7 @@ export function IngredientRow({ row, saved, onChange, onRemove }: IngredientRowP
       ) : (
         <div className="grid grid-cols-2 gap-2">
           <label className="space-y-1">
-            <span className="eyebrow">Paguei (R$)</span>
+            <span className="eyebrow block">Paguei (R$)</span>
             <input
               className="input-editorial"
               inputMode="decimal"
@@ -181,7 +181,7 @@ export function IngredientRow({ row, saved, onChange, onRemove }: IngredientRowP
         </div>
       </div>
 
-      <div className="flex justify-between gap-3 text-[11px] text-cocoa-secondary">
+      <div className="flex justify-between gap-3 text-xs text-cocoa-secondary">
         <span>
           {isKitchenMeasure && item.usedQty > 0 && (
             <>
@@ -205,7 +205,7 @@ export function IngredientRow({ row, saved, onChange, onRemove }: IngredientRowP
       </div>
 
       {priceChanged && match && (
-        <p className="text-[11px] text-cocoa-secondary bg-linen rounded-lg px-3 py-2">
+        <p className="text-xs text-cocoa-secondary bg-linen rounded-lg px-3 py-2">
           Antes: {formatCents(match.purchase_price_cents)} por {numberToInput(match.purchase_quantity)}{' '}
           {match.purchase_unit}. Ao salvar, o preço novo vale para todos os seus doces.
         </p>

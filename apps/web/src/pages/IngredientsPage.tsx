@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useConfirm } from '../components/ConfirmDialog';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Search, History, Pencil, Trash2, X, Wheat } from 'lucide-react';
+import { Plus, Search, History, Pencil, Trash2, X } from 'lucide-react';
 import { calculateUnitCost, convertUnit } from '@doce-certo/core';
 import {
   api,
@@ -8,6 +9,8 @@ import {
   type IngredientPriceHistoryDTO,
   type ProductDTO,
 } from '../services/api';
+import { Drawer } from '../components/Drawer';
+import { EmptyState } from '../components/EmptyState';
 import { NameSuggest } from '../components/NameSuggest';
 import { RepriceNotice } from '../components/RepriceNotice';
 import { findInCatalog, type CatalogItem } from '../utils/catalog';
@@ -68,6 +71,7 @@ const INITIAL_FORM: FormState = {
 };
 
 export function IngredientsPage() {
+  const confirm = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
   const [items, setItems] = useState<IngredientDTO[]>([]);
   const [products, setProducts] = useState<ProductDTO[]>([]);
@@ -237,7 +241,12 @@ export function IngredientsPage() {
   }
 
   async function handleDelete(item: IngredientDTO) {
-    if (!window.confirm(`Deseja excluir "${item.name}"?`)) return;
+    const ok = await confirm({
+      title: `Excluir ${item.name}?`,
+      text: 'Não dá para desfazer.',
+      action: 'Excluir ingrediente',
+    });
+    if (!ok) return;
     try {
       await api.deleteIngredient(item.id);
       await loadIngredients();
@@ -349,7 +358,7 @@ export function IngredientsPage() {
       </section>
 
       {error && (
-        <div className="bg-alert-soft border border-alert-border text-alert rounded-[5px] p-3.5 text-xs">
+        <div className="bg-alert-soft border border-alert-border text-alert rounded-xl p-3.5 text-xs">
           {error}
         </div>
       )}
@@ -360,22 +369,22 @@ export function IngredientsPage() {
           Carregando ingredientes...
         </div>
       ) : filtered.length === 0 ? (
-        <div className="editorial-card py-14 px-6 text-center space-y-2.5">
-          <Wheat size={28} className="mx-auto text-copper/70" strokeWidth={1.6} />
-          <h3 className="font-editorial text-xl text-cocoa">Nenhum ingrediente encontrado</h3>
-          <p className="text-xs text-cocoa-secondary max-w-sm mx-auto">
-            {items.length === 0
-              ? 'Eles aparecem aqui sozinhos quando você salva um doce. Se preferir, cadastre um agora.'
-              : 'Tente limpar a busca ou mudar os filtros selecionados.'}
-          </p>
-        </div>
+        <EmptyState
+          art="tigela"
+          title={items.length === 0 ? 'Sua despensa está vazia' : 'Nenhum ingrediente encontrado'}
+          text={
+            items.length === 0
+              ? 'Os ingredientes aparecem aqui sozinhos quando você salva um doce. Se preferir, cadastre um agora.'
+              : 'Tente limpar a busca ou mudar os filtros selecionados.'
+          }
+        />
       ) : (
         <>
           {/* Desktop Editorial Table */}
-          <div className="hidden md:block border-t border-linen-border">
+          <div className="hidden md:block editorial-card px-5 pb-4 overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-linen-border text-[10px] font-semibold uppercase tracking-[0.14em] text-cocoa-subtle">
+                <tr className="border-b border-linen-border text-xs font-semibold text-cocoa-subtle">
                   <th className="py-3 pr-4 font-semibold">Ingrediente / Categoria</th>
                   <th className="py-3 px-4 font-semibold">Compra</th>
                   <th className="py-3 px-4 font-semibold">Perda</th>
@@ -392,8 +401,8 @@ export function IngredientsPage() {
                     <td className="py-3.5 pr-4">
                       <p className="font-medium text-cocoa">{item.name}</p>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[11px] text-cocoa-subtle">{item.category}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-linen-secondary text-cocoa-secondary">
+                        <span className="text-xs text-cocoa-subtle">{item.category}</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-linen-secondary text-cocoa-secondary">
                           {item.type === 'packaging' ? 'Embalagem' : 'Ingrediente'}
                         </span>
                       </div>
@@ -418,7 +427,7 @@ export function IngredientsPage() {
                           type="button"
                           onClick={() => openHistory(item)}
                           title="Histórico de preços"
-                          className="p-2 rounded-[5px] text-cocoa-secondary hover:bg-linen-secondary hover:text-cocoa transition-colors"
+                          className="p-2 rounded-full text-cocoa-secondary hover:bg-linen-secondary hover:text-cocoa transition-colors"
                         >
                           <History size={15} />
                         </button>
@@ -426,7 +435,7 @@ export function IngredientsPage() {
                           type="button"
                           onClick={() => openEditModal(item)}
                           title="Editar ingrediente"
-                          className="p-2 rounded-[5px] text-cocoa-secondary hover:bg-copper-soft hover:text-copper transition-colors"
+                          className="p-2 rounded-full text-cocoa-secondary hover:bg-copper-soft hover:text-copper transition-colors"
                         >
                           <Pencil size={15} />
                         </button>
@@ -434,7 +443,7 @@ export function IngredientsPage() {
                           type="button"
                           onClick={() => handleDelete(item)}
                           title="Excluir ingrediente"
-                          className="p-2 rounded-[5px] text-cocoa-secondary hover:bg-alert-soft hover:text-alert transition-colors"
+                          className="p-2 rounded-full text-cocoa-secondary hover:bg-alert-soft hover:text-alert transition-colors"
                         >
                           <Trash2 size={15} />
                         </button>
@@ -444,7 +453,7 @@ export function IngredientsPage() {
                 ))}
               </tbody>
             </table>
-            <p className="text-[11px] text-cocoa-subtle pt-3">
+            <p className="text-xs text-cocoa-subtle pt-3">
               {filtered.length}{' '}
               {filtered.length === 1 ? 'ingrediente' : 'ingredientes'}
             </p>
@@ -457,7 +466,7 @@ export function IngredientsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="font-medium text-cocoa truncate">{item.name}</h3>
-                    <p className="text-[11px] text-cocoa-subtle mt-0.5">
+                    <p className="text-xs text-cocoa-subtle mt-0.5">
                       {item.category} · {item.purchase_quantity} {item.purchase_unit} por{' '}
                       <strong className="text-cocoa">
                         {formatCents(item.purchase_price_cents)}
@@ -469,7 +478,7 @@ export function IngredientsPage() {
                       {formatUnitCost(item.unit_cost_exact_cents, item.reference_unit)}
                     </p>
                     {item.loss_percentage > 0 && (
-                      <p className="text-[10px] text-cocoa-subtle">
+                      <p className="text-xs text-cocoa-subtle">
                         perda {Math.round(item.loss_percentage * 100)}%
                       </p>
                     )}
@@ -506,231 +515,240 @@ export function IngredientsPage() {
       )}
 
       {/* Right Slide-Over Drawer: Create / Edit */}
-      {showForm && (
-        <div className="fixed inset-0 z-50 bg-cocoa/35 backdrop-blur-[2px] flex justify-end">
-          <div className="bg-linen w-full max-w-[520px] h-full overflow-y-auto border-l border-linen-border p-6 sm:p-8 space-y-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="eyebrow">{editingId ? 'Atualizar preço ou embalagem' : 'Novo cadastro'}</p>
-                <h3 className="font-editorial text-2xl text-cocoa mt-1">
-                  {editingId ? 'Editar ingrediente' : 'Novo ingrediente'}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowForm(false)}
-                className="p-2 rounded-[5px] text-cocoa-secondary hover:bg-linen-secondary"
-              >
-                <X size={18} />
-              </button>
+      <Drawer
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        label={editingId ? 'Editar ingrediente' : 'Novo ingrediente'}
+        className="max-w-[520px] p-6 sm:p-8"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="eyebrow">{editingId ? 'Atualizar preço ou embalagem' : 'Novo cadastro'}</p>
+            <h3 className="font-display font-semibold text-2xl text-cocoa mt-1">
+              {editingId ? 'Editar ingrediente' : 'Novo ingrediente'}
+            </h3>
+          </div>
+          <button
+            type="button"
+            aria-label="Fechar"
+            onClick={() => setShowForm(false)}
+            className="p-2 rounded-full text-cocoa-secondary hover:bg-linen-secondary"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {formError && (
+          <div className="bg-alert-soft border border-alert-border text-alert rounded-xl p-3 text-xs">
+            {formError}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="ingredient-nome-do-ingrediente" className="field-label">
+              Nome do ingrediente *
+            </label>
+            <NameSuggest id="ingredient-nome-do-ingrediente"
+              label="Nome do ingrediente"
+              placeholder="Ex.: leite condensado"
+              required
+              value={form.name}
+              onChange={(name) => setForm((prev) => ({ ...prev, name }))}
+              onPickCatalog={(item) => applyCatalog(item)}
+              onCommit={fillFromName}
+            />
+          </div>
+
+          <div className="grid grid-cols-[1fr_1fr_76px] gap-3 items-end">
+            <div>
+              <label htmlFor="ingredient-preco-pago" className="field-label">
+                Preço pago (R$) *
+              </label>
+              <input id="ingredient-preco-pago"
+                type="text"
+                inputMode="decimal"
+                required
+                value={form.priceReais}
+                onChange={(e) => setForm({ ...form, priceReais: e.target.value })}
+                placeholder="6,00"
+                className="input-editorial"
+              />
             </div>
+            <div>
+              <label htmlFor="ingredient-vem-quanto" className="field-label">
+                Vem quanto? *
+              </label>
+              <input id="ingredient-vem-quanto"
+                type="text"
+                inputMode="decimal"
+                required
+                value={form.purchaseQuantity}
+                onChange={(e) => setForm({ ...form, purchaseQuantity: e.target.value })}
+                placeholder="1"
+                className="input-editorial"
+              />
+            </div>
+            <div>
+              <label htmlFor="ingredient-unidade" className="field-label">
+                Unidade
+              </label>
+              <select id="ingredient-unidade"
+                value={form.purchaseUnit}
+                onChange={(e) => handlePurchaseUnitChange(e.target.value as Unit)}
+                className="input-editorial"
+              >
+                <option value="kg">kg</option>
+                <option value="g">g</option>
+                <option value="L">L</option>
+                <option value="ml">ml</option>
+                <option value="un">un</option>
+              </select>
+            </div>
+          </div>
 
-            {formError && (
-              <div className="bg-alert-soft border border-alert-border text-alert rounded-[5px] p-3 text-xs">
-                {formError}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
+          {previewUnitCost !== null && (
+            <div className="bg-linen-secondary border border-linen-border rounded-xl p-4 flex items-center justify-between">
               <div>
-                <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                  Nome do ingrediente *
-                </label>
-                <NameSuggest
-                  label="Nome do ingrediente"
-                  placeholder="Ex.: leite condensado"
-                  required
-                  value={form.name}
-                  onChange={(name) => setForm((prev) => ({ ...prev, name }))}
-                  onPickCatalog={(item) => applyCatalog(item)}
-                  onCommit={fillFromName}
-                />
+                <p className="eyebrow">Quanto custa usar</p>
+                <p className="text-xs text-cocoa-secondary mt-0.5">
+                  Conta feita com o que você pagou
+                </p>
               </div>
+              <strong className="font-display text-xl text-copper font-semibold">
+                {formatUnitCost(previewUnitCost, form.referenceUnit)}
+              </strong>
+            </div>
+          )}
 
-              <div className="grid grid-cols-[1fr_1fr_76px] gap-3 items-end">
+          <details className="rounded-xl border border-linen-border bg-white">
+            <summary className="px-4 py-3 text-xs font-medium text-cocoa cursor-pointer">
+              Mais detalhes (opcional)
+            </summary>
+            <div className="px-4 pb-4 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                    Preço pago (R$) *
+                  <label htmlFor="ingredient-tipo" className="field-label">
+                    Tipo
                   </label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    required
-                    value={form.priceReais}
-                    onChange={(e) => setForm({ ...form, priceReais: e.target.value })}
-                    placeholder="6,00"
-                    className="input-editorial"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                    Vem quanto? *
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    required
-                    value={form.purchaseQuantity}
-                    onChange={(e) => setForm({ ...form, purchaseQuantity: e.target.value })}
-                    placeholder="1"
-                    className="input-editorial"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                    Unidade
-                  </label>
-                  <select
-                    value={form.purchaseUnit}
-                    onChange={(e) => handlePurchaseUnitChange(e.target.value as Unit)}
+                  <select id="ingredient-tipo"
+                    value={form.type}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        type: e.target.value as 'raw_material' | 'packaging',
+                        category:
+                          e.target.value === 'packaging' ? 'Embalagem' : form.category,
+                      })
+                    }
                     className="input-editorial"
                   >
-                    <option value="kg">kg</option>
-                    <option value="g">g</option>
-                    <option value="L">L</option>
-                    <option value="ml">ml</option>
-                    <option value="un">un</option>
+                    <option value="raw_material">Ingrediente</option>
+                    <option value="packaging">Embalagem</option>
                   </select>
                 </div>
+
+                <div>
+                  <label htmlFor="ingredient-categoria" className="field-label">
+                    Categoria
+                  </label>
+                  <input id="ingredient-categoria"
+                    type="text"
+                    list="ingredient-categories"
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    className="input-editorial"
+                  />
+                  <datalist id="ingredient-categories">
+                    {SUGGESTED_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat} />
+                    ))}
+                  </datalist>
+                </div>
               </div>
 
-              {previewUnitCost !== null && (
-                <div className="bg-linen-secondary border border-linen-border rounded-[5px] p-4 flex items-center justify-between">
-                  <div>
-                    <p className="eyebrow">Quanto custa usar</p>
-                    <p className="text-[11px] text-cocoa-secondary mt-0.5">
-                      Conta feita com o que você pagou
-                    </p>
-                  </div>
-                  <strong className="font-editorial text-xl text-copper font-normal">
-                    {formatUnitCost(previewUnitCost, form.referenceUnit)}
-                  </strong>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="ingredient-mostrar-custo-por" className="field-label">
+                    Mostrar custo por
+                  </label>
+                  <select id="ingredient-mostrar-custo-por"
+                    value={form.referenceUnit}
+                    onChange={(e) => setForm({ ...form, referenceUnit: e.target.value as Unit })}
+                    className="input-editorial"
+                  >
+                    {COMPATIBLE_UNITS[form.purchaseUnit].map((u) => (
+                      <option key={u} value={u}>
+                        {u}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              )}
-
-              <details className="rounded-xl border border-linen-border bg-white">
-                <summary className="px-4 py-3 text-xs font-medium text-cocoa cursor-pointer">
-                  Mais detalhes (opcional)
-                </summary>
-                <div className="px-4 pb-4 space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                        Tipo
-                      </label>
-                      <select
-                        value={form.type}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            type: e.target.value as 'raw_material' | 'packaging',
-                            category:
-                              e.target.value === 'packaging' ? 'Embalagem' : form.category,
-                          })
-                        }
-                        className="input-editorial"
-                      >
-                        <option value="raw_material">Ingrediente</option>
-                        <option value="packaging">Embalagem</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                        Categoria
-                      </label>
-                      <input
-                        type="text"
-                        list="ingredient-categories"
-                        value={form.category}
-                        onChange={(e) => setForm({ ...form, category: e.target.value })}
-                        className="input-editorial"
-                      />
-                      <datalist id="ingredient-categories">
-                        {SUGGESTED_CATEGORIES.map((cat) => (
-                          <option key={cat} value={cat} />
-                        ))}
-                      </datalist>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                        Mostrar custo por
-                      </label>
-                      <select
-                        value={form.referenceUnit}
-                        onChange={(e) => setForm({ ...form, referenceUnit: e.target.value as Unit })}
-                        className="input-editorial"
-                      >
-                        {COMPATIBLE_UNITS[form.purchaseUnit].map((u) => (
-                          <option key={u} value={u}>
-                            {u}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                        Quanto se perde (%)
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        max="99"
-                        value={form.lossPercent}
-                        onChange={(e) => setForm({ ...form, lossPercent: e.target.value })}
-                        className="input-editorial"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-cocoa-secondary mb-1.5">
-                      Observações (opcional)
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={form.notes}
-                      onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                      placeholder="Marca, fornecedor..."
-                      className="w-full bg-linen-surface border border-linen-border rounded-[5px] p-3 text-sm focus:outline-none focus:border-copper"
-                    />
-                  </div>
+                <div>
+                  <label htmlFor="ingredient-quanto-se-perde" className="field-label">
+                    Quanto se perde (%)
+                  </label>
+                  <input id="ingredient-quanto-se-perde"
+                    type="number"
+                    min="0"
+                    max="99"
+                    value={form.lossPercent}
+                    onChange={(e) => setForm({ ...form, lossPercent: e.target.value })}
+                    className="input-editorial"
+                  />
                 </div>
-              </details>
-
-              <div className="flex gap-3 pt-4 border-t border-linen-border">
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="btn-secondary flex-1"
-                >
-                  Cancelar
-                </button>
-                <button type="submit" disabled={saving} className="btn-primary flex-1">
-                  {saving ? 'Salvando...' : editingId ? 'Salvar alterações' : 'Salvar ingrediente'}
-                </button>
               </div>
-            </form>
+
+              <div>
+                <label htmlFor="ingredient-observacoes" className="field-label">
+                  Observações (opcional)
+                </label>
+                <textarea id="ingredient-observacoes"
+                  rows={2}
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  placeholder="Marca, fornecedor..."
+                  className="w-full bg-linen-surface border border-linen-border rounded-xl p-3 text-sm focus:outline-none focus:border-copper"
+                />
+              </div>
+            </div>
+          </details>
+
+          <div className="flex gap-3 pt-4 border-t border-linen-border">
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="btn-secondary flex-1"
+            >
+              Cancelar
+            </button>
+            <button type="submit" disabled={saving} className="btn-primary flex-1">
+              {saving ? 'Salvando...' : editingId ? 'Salvar alterações' : 'Salvar ingrediente'}
+            </button>
           </div>
-        </div>
-      )}
+        </form>
+      </Drawer>
 
       {/* Right Slide-Over Drawer: Price History */}
-      {historyItem && (
-        <div className="fixed inset-0 z-50 bg-cocoa/35 backdrop-blur-[2px] flex justify-end">
-          <div className="bg-linen w-full max-w-[440px] h-full overflow-y-auto border-l border-linen-border p-6 sm:p-8 space-y-6">
+      <Drawer
+        open={historyItem !== null}
+        onClose={() => setHistoryItem(null)}
+        label="Histórico de preços"
+        className="max-w-[440px] p-6 sm:p-8"
+        dismissible
+      >
+        {historyItem && (
+          <>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="eyebrow">Histórico de preços</p>
-                <h3 className="font-editorial text-2xl text-cocoa mt-1">{historyItem.name}</h3>
+                <h3 className="font-display font-semibold text-2xl text-cocoa mt-1">{historyItem.name}</h3>
               </div>
               <button
                 type="button"
+                aria-label="Fechar"
                 onClick={() => setHistoryItem(null)}
-                className="p-2 rounded-[5px] text-cocoa-secondary hover:bg-linen-secondary"
+                className="p-2 rounded-full text-cocoa-secondary hover:bg-linen-secondary"
               >
                 <X size={18} />
               </button>
@@ -746,10 +764,10 @@ export function IngredientsPage() {
                   <li key={row.id} className="relative">
                     <span className="absolute -left-[25px] top-1.5 w-[9px] h-[9px] rounded-full bg-copper" />
                     <div className="flex items-baseline justify-between gap-2">
-                      <strong className="font-editorial text-lg font-normal text-cocoa">
+                      <strong className="font-display text-lg font-semibold text-cocoa">
                         {formatCents(row.price_cents)}
                       </strong>
-                      <span className="text-[11px] text-cocoa-subtle">
+                      <span className="text-xs text-cocoa-subtle">
                         {formatDateBR(row.recorded_at)}
                       </span>
                     </div>
@@ -760,9 +778,9 @@ export function IngredientsPage() {
                 ))}
               </ol>
             )}
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Drawer>
     </div>
   );
 }

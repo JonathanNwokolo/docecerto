@@ -275,6 +275,9 @@ export class ApiError extends Error {
 // only to call a cross-origin API directly.
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim().replace(/\/$/, '') ?? '';
 
+/** Sent when the server says the session is over, so the app can go back to the login. */
+export const SESSION_ENDED_EVENT = 'doce-certo:session-ended';
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
@@ -287,6 +290,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 401 && !path.startsWith('/api/auth/')) {
+      window.dispatchEvent(new Event(SESSION_ENDED_EVENT));
+    }
     throw new ApiError(payload.error || 'Erro ao comunicar com o servidor', res.status);
   }
   return payload as T;
@@ -298,7 +304,7 @@ export const api = {
     const res = await request<{ data: AuthStatusDTO }>('/api/auth/status');
     return res.data;
   },
-  register: async (data: { name: string; email: string; password: string }) => {
+  register: async (data: { name: string; email: string; password: string; remember: boolean }) => {
     const res = await request<{ data: { user: NonNullable<AuthStatusDTO['user']> } }>(
       '/api/auth/register',
       {
@@ -308,7 +314,7 @@ export const api = {
     );
     return res.data;
   },
-  login: async (data: { email: string; password: string }) => {
+  login: async (data: { email: string; password: string; remember: boolean }) => {
     const res = await request<{ data: { user: NonNullable<AuthStatusDTO['user']> } }>(
       '/api/auth/login',
       {
@@ -320,6 +326,10 @@ export const api = {
   },
   logout: async (): Promise<void> => {
     await request('/api/auth/logout', { method: 'POST' });
+  },
+
+  changePassword: async (data: { current_password: string; new_password: string }) => {
+    await request('/api/auth/password', { method: 'POST', body: JSON.stringify(data) });
   },
 
   // Ingredients
