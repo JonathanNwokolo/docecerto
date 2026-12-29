@@ -1,13 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { getCookie } from 'hono/cookie';
-import auth, {
-  getAuthSecret,
-  hasAnyUser,
-  getUserById,
-  SESSION_COOKIE_NAME,
-} from './routes/auth.js';
-import { verifySessionToken } from './auth/crypto.js';
+import auth, { getSession, hasAnyUser } from './routes/auth.js';
 import ingredients from './routes/ingredients.js';
 import recipes from './routes/recipes.js';
 import settings from './routes/settings.js';
@@ -93,16 +86,11 @@ app.use('/api/*', async (c, next) => {
   }
 
   if (await hasAnyUser(c.env.DB)) {
-    const token = getCookie(c, SESSION_COOKIE_NAME);
-    if (!token) {
-      return c.json({ error: 'Autenticação necessária' }, 401);
+    const session = await getSession(c);
+    if (!session) {
+      return c.json({ error: 'Sua sessão terminou. Entre de novo.' }, 401);
     }
-    const payload = await verifySessionToken(token, getAuthSecret(c.env));
-    const user = payload ? await getUserById(c.env.DB, payload.sub) : null;
-    if (!user) {
-      return c.json({ error: 'Sessão inválida ou expirada' }, 401);
-    }
-    c.set('userId', user.id);
+    c.set('userId', session.user.id);
     await next();
     return;
   }

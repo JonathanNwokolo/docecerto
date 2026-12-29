@@ -42,6 +42,15 @@ function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
   return diff === 0;
 }
 
+export async function sha256Hex(text: string): Promise<string> {
+  return toHex(new Uint8Array(await crypto.subtle.digest(HASH_ALGO, new TextEncoder().encode(text))));
+}
+
+/** Changes with the password, so sessions opened with the old one stop working. */
+export async function passwordFingerprint(passwordHash: string): Promise<string> {
+  return (await sha256Hex(passwordHash)).slice(0, 16);
+}
+
 export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const keyMaterial = await crypto.subtle.importKey(
@@ -99,6 +108,10 @@ export interface SessionPayload {
   sub: string;
   email: string;
   exp: number;
+  /** False when the person chose not to stay signed in. Older tokens lack it and count as true. */
+  remember?: boolean;
+  /** Fingerprint of the password in use at sign-in. Older tokens lack it. */
+  pwd?: string;
 }
 
 async function getHmacKey(secret: string): Promise<CryptoKey> {
@@ -114,7 +127,7 @@ async function getHmacKey(secret: string): Promise<CryptoKey> {
 export async function signSessionToken(
   payload: Omit<SessionPayload, 'exp'>,
   secret: string,
-  ttlSeconds = 60 * 60 * 24 * 30
+  ttlSeconds: number
 ): Promise<string> {
   const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
   const fullPayload: SessionPayload = {
